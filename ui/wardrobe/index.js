@@ -958,6 +958,14 @@ export async function mount(root, host = {}) {
       try { ctx[mod].mount?.(ctx.region(region)); } catch (e) { ctx.bus.emit('error', {module: mod, code: 'mount', detail: String(e?.message || e)}); }
     }
   }
+  try {
+    const pt = await import(`./powertools.js${v}`);
+    if (current === me && typeof pt?.create === 'function') {
+      ctx.powertools = pt.create(ctx);
+      me.mods.powertools = ctx.powertools;
+      ctx.powertools.mount?.(ctx.region('wearing'));
+    }
+  } catch (e) { ctx.bus.emit('error', {module: 'powertools', code: 'mount', detail: String(e?.message || e)}); }
   drawQuality(ctx);
   const B = ctx.bus;
   me.offs.push(
@@ -1168,6 +1176,7 @@ export function unmount() {
   clearTimeout(note.t); clearTimeout(snack.t);
   for (const d of me.root.querySelectorAll('dialog[open]')) { try { d.close(); } catch { /* gone */ } }
   for (const f of me.offs.splice(0)) { try { f(); } catch { /* gone already */ } }
+  try { me.mods.powertools?.dispose?.(); } catch { /* gone */ }
   for (const n of [...MODULES].reverse()) { try { me.mods[n]?.dispose?.(); } catch (e) { try { console.error(`Wardrobe: ${n} did not close`, e); } catch { /* no console */ } } }
   me.root.innerHTML = '';
   me.root.classList.remove('wdx');

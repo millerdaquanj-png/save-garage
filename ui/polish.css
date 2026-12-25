@@ -1,0 +1,714 @@
+/* Save Garage - Premium macOS / Apple TV Dark Glass theme layer.
+   Applies when using the default Dark mode (respects Light theme, High Contrast, custom palettes, and reduced motion). */
+
+:root:not([data-theme="light"]):not([data-cv="high-contrast"]) {
+  /* Native Apple typography */
+  --sg-font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Onest SG", system-ui, sans-serif;
+  --sg-font-text: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Onest SG", system-ui, sans-serif;
+  --sg-display-weight: 680;
+  --sg-display-weight-heavy: 740;
+  --sg-display-stretch: 100%;
+  --sg-display-stretch-tight: 100%;
+  --sg-num-stretch: 100%;
+  --sg-tracking-display: -0.026em;
+
+  /* Apple obsidian surfaces & crisp neutral light */
+  --sg-bg: #070709;
+  --sg-night-950: #050507;
+  --sg-night-900: #070709;
+  --sg-night-850: #141418;
+  --sg-night-800: #1c1c22;
+  --sg-night-750: #26262e;
+  --sg-surface-1: rgb(24 24 30 / 0.78);
+  --sg-surface-2: rgb(34 34 42 / 0.82);
+  --sg-surface-3: rgb(46 46 56 / 0.88);
+  --sg-surface-sunken: rgb(10 10 14 / 0.82);
+
+  --sg-text-1: #f5f5f7;
+  --sg-text-2: #a1a1aa;
+  --sg-text-3: #71717a;
+  --sg-line-1: rgb(255 255 255 / 0.08);
+  --sg-line-2: rgb(255 255 255 / 0.13);
+  --sg-line-control: rgb(255 255 255 / 0.24);
+
+  --sg-radius-sm: 10px;
+  --sg-radius-md: 14px;
+  --sg-radius-lg: 20px;
+  --sg-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* Soft overhead studio ambient light on obsidian canvas */
+:root:not([data-theme="light"]):not([data-cv="high-contrast"]):not([data-palette]) body {
+  background-color: #070709;
+  background-image:
+    radial-gradient(ellipse 76% 42% at 50% -8%, rgb(255 255 255 / 0.075), transparent 72%),
+    radial-gradient(ellipse 50% 30% at 85% 0%, rgb(120 145 255 / 0.055), transparent 68%);
+  background-attachment: fixed;
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* Crisp Apple display headings */
+:root:not([data-theme="light"]):not([data-cv="high-contrast"]) h1,
+:root:not([data-theme="light"]):not([data-cv="high-contrast"]) h2,
+:root:not([data-theme="light"]):not([data-cv="high-contrast"]) h3 {
+  letter-spacing: -0.026em;
+  font-feature-settings: "ss01" 1, "cv11" 1;
+}
+
+.num,
+.fig,
+.wdx-wear-n,
+.wdx-lk-count,
+.wdx-pt-meta,
+.wdx-pt-pill,
+[data-wdx-counts],
+input[type="number"] {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ================================================================ Floating Frosted Glass Masthead & Apple Pill Stepper */
+:root:not([data-theme="light"]):not([data-cv="high-contrast"]) .mast {
+  background: rgb(14 14 18 / 0.72);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+  border-bottom: 1px solid rgb(255 255 255 / 0.09);
+  box-shadow: 0 12px 32px -18px rgb(0 0 0 / 0.8);
+}
+
+:root:not([data-theme="light"]):not([data-cv="high-contrast"]) .route::after {
+  display: none;
+}
+
+:root:not([data-theme="light"]):not([data-cv="high-contrast"]) .steps {
+  background: rgb(255 255 255 / 0.05);
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: 999px;
+  padding: 0.24rem;
+  gap: 0.18rem;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06);
+}
+
+:root:not([data-theme="light"]):not([data-cv="high-contrast"]) .step {
+  border-radius: 999px;
+  padding: 0.36rem 0.85rem;
+  color: rgb(245 245 247 / 0.68);
+  transition:
+    transform 130ms var(--sg-ease-out),
+    background-color 160ms ease,
+    color 160ms ease,
+    box-shadow 180ms ease;
+}
+
+:root:not([data-theme="light"]):not([data-cv="high-contrast"]) .step .n {
+  background: rgb(255 255 255 / 0.08);
+  border: 1px solid rgb(255 255 255 / 0.12);
+  color: rgb(245 245 247 / 0.72);
+}
+
+/* Iconic Apple TV illuminated white pill for active step */
+:root:not([data-theme="light"]):not([data-cv="high-contrast"]) .step.current {
+  background: #ffffff;
+  color: #0a0a0d;
+  box-shadow:
+    0 6px 20px -6px rgb(255 255 255 / 0.38),
+    inset 0 1px 0 rgb(255 255 255 / 0.9);
+}
+
+:root:not([data-theme="light"]):not([data-cv="high-contrast"]) .step.current .n {
+  background: #0a0a0d;
+  border-color: #0a0a0d;
+  color: #ffffff;
+}
+
+:root:not([data-theme="light"]):not([data-cv="high-contrast"]) .find-pill.mast-pill,
+:root:not([data-theme="light"]):not([data-cv="high-contrast"]) .pill {
+  background: rgb(255 255 255 / 0.06);
+  border: 1px solid rgb(255 255 255 / 0.11);
+  border-radius: 999px;
+}
+
+/* ================================================================ Apple Liquid Glass Buttons */
+:root:not([data-theme="light"]):not([data-cv="high-contrast"]) .btn {
+  border-radius: 999px;
+  font-weight: 600;
+  letter-spacing: -0.008em;
+  transition:
+    transform 130ms var(--sg-ease-out),
+    background-color 160ms ease,
+    border-color 160ms ease,
+    box-shadow 180ms ease,
+    color 150ms ease;
+}
+
+:root:not([data-theme="light"]):not([data-cv="high-contrast"]) .btn:not(.primary):not(.quiet):not(.danger) {
+  background: rgb(255 255 255 / 0.09);
+  border: 1px solid rgb(255 255 255 / 0.14);
+  color: #f5f5f7;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.09);
+}
+
+:root:not([data-theme="light"]):not([data-cv="high-contrast"]) .btn.primary {
+  background: #ffffff;
+  color: #0a0a0d;
+  border-color: transparent;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.95),
+    0 10px 26px -10px rgb(255 255 255 / 0.45);
+}
+
+:root:not([data-theme="light"]):not([data-cv="high-contrast"]) .btn.primary::before {
+  background: linear-gradient(180deg, #ffffff 0%, #e7e7ec 100%);
+}
+
+:root:not([data-theme="light"]):not([data-cv="high-contrast"]) .btn:not(:disabled):active,
+:root:not([data-theme="light"]):not([data-cv="high-contrast"]) .wdx-chip-main:active,
+:root:not([data-theme="light"]):not([data-cv="high-contrast"]) .wdx-who-b:active,
+:root:not([data-theme="light"]):not([data-cv="high-contrast"]) .step:not(:disabled):active {
+  transform: scale(0.972);
+}
+
+/* ================================================================ Cinematic Glass Cards, Tiles & Panels */
+:root:not([data-theme="light"]):not([data-cv="high-contrast"]) .job,
+:root:not([data-theme="light"]):not([data-cv="high-contrast"]) .save,
+:root:not([data-theme="light"]):not([data-cv="high-contrast"]) .card,
+:root:not([data-theme="light"]):not([data-cv="high-contrast"]) .panel,
+:root:not([data-theme="light"]):not([data-cv="high-contrast"]) .wdx-side,
+:root:not([data-theme="light"]):not([data-cv="high-contrast"]) .wdx-wearbox {
+  background: rgb(24 24 30 / 0.74);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  backdrop-filter: blur(22px) saturate(160%);
+  border: 1px solid rgb(255 255 255 / 0.11);
+  border-radius: 20px;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.085),
+    0 18px 42px -22px rgb(0 0 0 / 0.85);
+}
+
+:root:not([data-theme="light"]):not([data-cv="high-contrast"]) .save,
+:root:not([data-theme="light"]):not([data-cv="high-contrast"]) .wdx-lk-card {
+  transition:
+    transform 180ms var(--sg-ease-out),
+    background-color 160ms ease,
+    border-color 160ms ease,
+    box-shadow 200ms var(--sg-ease-out);
+}
+
+:root:not([data-theme="light"]):not([data-cv="high-contrast"]) .save[aria-pressed="true"] {
+  background: rgb(36 36 45 / 0.92);
+  border-color: rgb(255 255 255 / 0.82);
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.45),
+    0 20px 44px -16px rgb(0 0 0 / 0.92);
+}
+
+/* ================================================================ Floating Unsaved HUD Bar & Wardrobe Bars */
+:root:not([data-theme="light"]):not([data-cv="high-contrast"]) .pending,
+:root:not([data-theme="light"]):not([data-cv="high-contrast"]) .wdx-bar,
+:root:not([data-theme="light"]):not([data-cv="high-contrast"]) .wdx-foot {
+  background: rgb(18 18 23 / 0.8);
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  backdrop-filter: blur(28px) saturate(185%);
+  border-color: rgb(255 255 255 / 0.12);
+}
+
+:root:not([data-theme="light"]):not([data-cv="high-contrast"]) .pending::before {
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, rgb(255 255 255 / 0.35) 50%, transparent 100%);
+  box-shadow: none;
+}
+
+/* ================================================================ Apple Frosted Modal Sheets */
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.58);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+:root:not([data-theme="light"]):not([data-cv="high-contrast"]) dialog[open] {
+  background: rgb(22 22 28 / 0.88);
+  -webkit-backdrop-filter: blur(36px) saturate(190%);
+  backdrop-filter: blur(36px) saturate(190%);
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 22px;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.12),
+    0 32px 80px -20px rgb(0 0 0 / 0.88);
+  animation: sg-apple-sheet 200ms var(--sg-ease-out);
+}
+
+@keyframes sg-apple-sheet {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ================================================================ Inputs & Selects */
+:root:not([data-theme="light"]):not([data-cv="high-contrast"]) input[type="text"],
+:root:not([data-theme="light"]):not([data-cv="high-contrast"]) input[type="search"],
+:root:not([data-theme="light"]):not([data-cv="high-contrast"]) input[type="number"],
+:root:not([data-theme="light"]):not([data-cv="high-contrast"]) textarea,
+:root:not([data-theme="light"]):not([data-cv="high-contrast"]) select {
+  background-color: rgb(12 12 16 / 0.78);
+  border-color: rgb(255 255 255 / 0.14);
+  border-radius: 12px;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: none;
+  border-color: rgb(255 255 255 / 0.65);
+  box-shadow: 0 0 0 3px rgb(255 255 255 / 0.16);
+}
+
+/* ================================================================ Desktop Hover Focus Lift (Apple TV style) */
+@media (hover: hover) and (pointer: fine) {
+  :root:not([data-theme="light"]):not([data-cv="high-contrast"]) .btn.primary:not(:disabled):hover {
+    background: #ffffff;
+    transform: translateY(-1px) scale(1.015);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 1),
+      0 14px 32px -10px rgb(255 255 255 / 0.55);
+  }
+
+  :root:not([data-theme="light"]):not([data-cv="high-contrast"]) .btn:not(.primary):not(.danger):not(:disabled):hover {
+    background: rgb(255 255 255 / 0.14);
+    border-color: rgb(255 255 255 / 0.26);
+    color: #ffffff;
+  }
+
+  :root:not([data-theme="light"]):not([data-cv="high-contrast"]) .save:hover,
+  :root:not([data-theme="light"]):not([data-cv="high-contrast"]) .wdx-lk-card:hover {
+    transform: translateY(-2px) scale(1.01);
+    border-color: rgb(255 255 255 / 0.28);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.14),
+      0 22px 48px -18px rgb(0 0 0 / 0.92);
+  }
+}
+
+/* ================================================================ Subtle macOS Scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgb(255 255 255 / 0.16);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(255 255 255 / 0.3);
+  background-clip: content-box;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog[open] {
+    animation: none;
+  }
+  .btn,
+  .step,
+  .save,
+  .bp-card,
+  .wdx-chip-main,
+  .wdx-lk-card,
+  .wdx-who-b {
+    transition: none;
+  }
+  .btn:not(:disabled):hover,
+  .btn:not(:disabled):active,
+  .save:hover,
+  .bp-card:hover,
+  .wdx-lk-card:hover {
+    transform: none;
+  }
+}
+
+/* ================================================================ Body Preset Shelf (Apple Glass Cards) */
+.bp-shelf {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  margin-bottom: 1.15rem;
+  padding: 1.05rem 1.15rem;
+  border-radius: 20px;
+  border: 1px solid rgb(255 255 255 / 0.11);
+  background: rgb(24 24 30 / 0.74);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  backdrop-filter: blur(22px) saturate(165%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.085),
+    0 18px 42px -22px rgb(0 0 0 / 0.85);
+}
+
+.bp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+
+.bp-head-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.bp-head-text h4 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 680;
+  letter-spacing: -0.02em;
+}
+
+.bp-save-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.bp-name-in {
+  min-width: 13.5rem;
+  min-height: 2.25rem;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.86rem;
+}
+
+.bp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr));
+  gap: 0.65rem;
+}
+
+.bp-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.7rem;
+  padding: 0.85rem 0.95rem;
+  border-radius: 16px;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  background: rgb(32 32 40 / 0.72);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07);
+  transition:
+    transform 180ms var(--sg-ease-out),
+    border-color 160ms ease,
+    box-shadow 180ms var(--sg-ease-out);
+}
+
+.bp-card.is-custom {
+  border-color: rgb(255 255 255 / 0.22);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bp-card:hover {
+    transform: translateY(-2px) scale(1.01);
+    border-color: rgb(255 255 255 / 0.28);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.14),
+      0 18px 36px -16px rgb(0 0 0 / 0.88);
+  }
+}
+
+.bp-card-top {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.bp-card-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  font-size: 0.94rem;
+}
+
+.bp-badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.14rem 0.5rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.08);
+  border: 1px solid rgb(255 255 255 / 0.12);
+  color: rgb(245 245 247 / 0.76);
+  font-variant-numeric: tabular-nums;
+}
+
+.bp-card-note {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--sg-text-2, #a1a1aa);
+}
+
+.bp-card-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/* ================================================================ Pre-Transfer Diff & PS5 Guard (#2 & #3) */
+.sg-guard-card,
+.gp-shelf {
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+  margin-bottom: 1.1rem;
+  padding: 1.1rem 1.2rem;
+  border-radius: 20px;
+  border: 1px solid rgb(255 255 255 / 0.11);
+  background: rgb(24 24 30 / 0.76);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  backdrop-filter: blur(22px) saturate(165%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.085),
+    0 18px 42px -22px rgb(0 0 0 / 0.85);
+}
+
+.sg-guard-top,
+.gp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem 1rem;
+}
+
+.sg-guard-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.sg-guard-title h4,
+.gp-head h4 {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 680;
+  letter-spacing: -0.02em;
+}
+
+.sg-guard-verdict {
+  font-size: 0.76rem;
+  font-weight: 650;
+  padding: 0.22rem 0.7rem;
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}
+
+.sg-guard-verdict.is-ready {
+  background: rgb(53 194 109 / 0.18);
+  border: 1px solid rgb(53 194 109 / 0.45);
+  color: #94e7b1;
+}
+
+.sg-guard-verdict.is-warn {
+  background: rgb(255 214 10 / 0.14);
+  border: 1px solid rgb(255 214 10 / 0.38);
+  color: #ffe57f;
+}
+
+.sg-guard-pills,
+.gp-head-acts,
+.sg-diff-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.sg-guard-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.07);
+  border: 1px solid rgb(255 255 255 / 0.12);
+  color: rgb(245 245 247 / 0.82);
+}
+
+.sg-guard-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  gap: 1rem;
+}
+
+.sg-guard-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.sg-guard-col h5 {
+  margin: 0;
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--sg-text-2, #a1a1aa);
+}
+
+.sg-diff-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.sg-diff-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: 14px;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  background: rgb(32 32 40 / 0.68);
+}
+
+.sg-diff-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.sg-diff-sub {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--sg-text-2, #a1a1aa);
+}
+
+.sg-guard-snap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  margin-top: auto;
+}
+
+.sg-guard-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.sg-guard-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: 14px;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  background: rgb(32 32 40 / 0.65);
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.sg-guard-check.is-done {
+  border-color: rgb(53 194 109 / 0.4);
+  background: rgb(53 194 109 / 0.09);
+}
+
+.sg-guard-check input {
+  margin-top: 0.2rem;
+  flex: none;
+}
+
+.sg-guard-ctext {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: 0.86rem;
+}
+
+.sg-guard-ctext small {
+  font-size: 0.78rem;
+  color: var(--sg-text-2, #a1a1aa);
+}
+
+/* ================================================================ Garage Power-Tools (#4) */
+.gp-import {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.gp-batch-in {
+  width: 100%;
+  font-family: var(--sg-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 0.82rem;
+  padding: 0.6rem 0.75rem;
+}
+
+.gp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: 0.65rem;
+}
+
+.gp-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 0.8rem 0.9rem;
+  border-radius: 16px;
+  border: 1px solid rgb(255 255 255 / 0.11);
+  background: rgb(32 32 40 / 0.72);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07);
+}
+
+.gp-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.gp-code {
+  font-family: var(--sg-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 0.76rem;
+  color: var(--sg-text-2, #a1a1aa);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gp-card-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+

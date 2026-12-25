@@ -12987,7 +12987,7 @@
   // cards, NPC swap's own). The old places keep a short link here (bsLink).
   // Paste a body code, at the top of the section: the box Character looks' "Use this code" and "Copy my body code" read
   // and fill (#cl-sl-code-<who>); a code from Find a feature waits in it (S.wd.bsTyped, findPaste), never used by itself
-  const bsCode = (who, on) => `<div class="bs-code"><div class="row cl-sl-share"><label for="cl-sl-code-${who}">${esc('Paste a body code')}</label>
+  const bsCode = (who, on) => `${typeof window !== 'undefined' && window.SGBodyPresets ? window.SGBodyPresets.renderShelfHtml(typeof localStorage !== 'undefined' ? localStorage : null, who, on, ic) : ''}<div class="bs-code"><div class="row cl-sl-share"><label for="cl-sl-code-${who}">${esc('Paste a body code')}</label>
         <input type="text" class="cl-sl-code" id="cl-sl-code-${who}" data-no-i18n spellcheck="false" autocomplete="off" placeholder="SGBODY1-…" maxlength="${CL_CODE_TYPED}" value="${esc(S.wd.bsTyped || '')}" aria-describedby="bs-code-d" ${on ? '' : 'disabled'}>
         <button type="button" class="btn small" data-act="cl-sl-paste" data-who="${who}" ${on ? '' : 'disabled'}>${esc('Use this code')}</button><button type="button" class="btn small quiet" data-act="cl-sl-copy" data-who="${who}">${ic('copy')}<span>${esc('Copy my body code')}</span></button></div>
       <p class="note" id="bs-code-d">${esc('A body code starts with SGBODY1. It sets the sliders to the code’s amounts, for Lucia or Jason. Nothing changes in your save until you save your edits.')}</p></div>`;
@@ -13052,6 +13052,135 @@
   function bsOpen(who) {
     if (['lucia', 'jason'].includes(who)) S.wd.who = who;
     findGo({tab: 'body'});
+  }
+  async function onBodyPresets(a, b) {
+    const BP = typeof window !== 'undefined' ? window.SGBodyPresets : null;
+    const s = slotOf(S.slot), who = ['lucia', 'jason'].includes(b.dataset.who) ? b.dataset.who : null;
+    if (!BP || !who) return;
+    if (a === 'bp-apply') {
+      if (!wdExp()) { toast('Turn on Experimental options first.'); return; }
+      const p = BP.findById(localStorage, b.dataset.bpId);
+      if (!p) return;
+      const box = $(`#cl-sl-code-${CSS.escape(who)}`);
+      if (box) box.value = p.code;
+      await onCharLooks('cl-sl-paste', {dataset: {who}});
+      return;
+    }
+    if (a === 'bp-copy') {
+      const p = BP.findById(localStorage, b.dataset.bpId);
+      if (!p) return;
+      const box = $(`#cl-sl-code-${CSS.escape(who)}`);
+      if (box) { box.value = p.code; box.select(); }
+      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(p.code).then(() => toast(`Copied "${p.name}" body code.`, 'ok'), () => toast('Code placed in the Body code box.'));
+      else toast('Code placed in the Body code box.');
+      return;
+    }
+    if (a === 'bp-save') {
+      if (!s || !wdExp()) return;
+      const R = S.items[s.file]?.charLooks, c = R?.characters?.[who];
+      if (!R || !c) return;
+      const d = draftOf(s.file), cw = clNowOf(s, R, who), eff = cw ? cw.shape : c.shape;
+      const pk = clEdit(d.charLooks)[who], shapeNow = pk?.shape || {};
+      const code = clShapeCode(R, {...(pk?.resetShape ? {} : eff), ...shapeNow});
+      if (!code) { toast('Move at least one body slider first to save a preset.'); return; }
+      const inp = $(`#bp-save-name-${CSS.escape(who)}`);
+      const nm = (inp?.value || '').trim() || `${who === 'jason' ? 'Jason' : 'Lucia'} Custom ${BP.list(localStorage, who).filter(x => !x.builtin).length + 1}`;
+      const saved = BP.save(localStorage, {who, name: nm, code});
+      if (!saved) { toast('Could not save preset in this browser.', 'error'); return; }
+      if (inp) inp.value = '';
+      wdRender(true);
+      toast(`Saved body preset "${saved.name}".`, 'ok');
+      return;
+    }
+    if (a === 'bp-del') {
+      if (BP.remove(localStorage, b.dataset.bpId)) { wdRender(true); toast('Body preset deleted.', 'ok'); }
+      return;
+    }
+    if (a === 'bp-export') {
+      const text = BP.exportText(localStorage);
+      const aEl = document.createElement('a');
+      aEl.href = URL.createObjectURL(new Blob([text], {type: 'application/json'}));
+      aEl.download = `save-garage-body-presets-${new Date().toISOString().slice(0, 10)}.json`;
+      aEl.className = 'vh';
+      document.body.append(aEl); aEl.click(); aEl.remove();
+      setTimeout(() => URL.revokeObjectURL(aEl.href), 5000);
+      toast('Saved custom body presets JSON to downloads.', 'ok');
+    }
+  }
+  async function onSendGuard(a, b) {
+    const SG = typeof window !== 'undefined' ? window.SGSendGuard : null;
+    if (!SG) return;
+    if (a === 'sg-guard-toggle') {
+      SG.toggleCheck(sessionStorage, b.dataset.guardId);
+      render();
+      return;
+    }
+    if (a === 'sg-guard-snapshot') {
+      try {
+        const res = await api('/api/local-snapshot', {});
+        if (res?.ok) {
+          SG.recordSnapshot(sessionStorage, res);
+          render();
+          toast(`Archived SHA-256 snapshot (${res.fileCount} files).`, 'ok');
+        }
+      } catch (e) {
+        toast(`Could not create snapshot: ${e?.message || 'open a save session first'}`, 'error');
+      }
+    }
+  }
+  async function onGaragePresets(a, b) {
+    const GP = typeof window !== 'undefined' ? window.SGGaragePresets : null;
+    if (!GP) return;
+    if (a === 'gp-import') {
+      const box = $('#gp-batch-in');
+      const res = GP.importBatch(localStorage, box?.value || '');
+      if (res.added > 0) {
+        if (box) box.value = '';
+        gaRender();
+        toast(`Imported ${res.added} vehicle preset(s).`, 'ok');
+      } else if (res.errors.length) {
+        toast(res.errors[0].reason, 'error');
+      } else {
+        toast('All valid codes in that batch are already saved.');
+      }
+      return;
+    }
+    if (a === 'gp-load') {
+      const item = GP.findById(localStorage, b.dataset.gpId);
+      const s = slotOf(S.slot);
+      if (!item || !s) return;
+      const box = $('#vsh-code');
+      if (box) box.value = item.code;
+      VSH.text = item.code;
+      await vshRead(s.file, 'code', item.code);
+      return;
+    }
+    if (a === 'gp-copy') {
+      const item = GP.findById(localStorage, b.dataset.gpId);
+      if (!item) return;
+      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(item.code).then(() => toast(`Copied "${item.name}" code.`, 'ok'), () => toast('Could not copy to clipboard.', 'error'));
+      return;
+    }
+    if (a === 'gp-copy-all') {
+      const text = GP.exportCodeList(localStorage);
+      if (!text) return;
+      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(() => toast('Copied all saved vehicle codes.', 'ok'), () => toast('Could not copy to clipboard.', 'error'));
+      return;
+    }
+    if (a === 'gp-del') {
+      if (GP.remove(localStorage, b.dataset.gpId)) { gaRender(); toast('Vehicle preset deleted.', 'ok'); }
+      return;
+    }
+    if (a === 'gp-export') {
+      const text = GP.exportText(localStorage);
+      const aEl = document.createElement('a');
+      aEl.href = URL.createObjectURL(new Blob([text], {type: 'application/json'}));
+      aEl.download = `save-garage-car-presets-${new Date().toISOString().slice(0, 10)}.json`;
+      aEl.className = 'vh';
+      document.body.append(aEl); aEl.click(); aEl.remove();
+      setTimeout(() => URL.revokeObjectURL(aEl.href), 5000);
+      toast('Saved vehicle presets JSON to downloads.', 'ok');
+    }
   }
   // NPC swap's buttons: who, the filters, the next page, and Character looks' own actions (onCharLooks), the keyboard
   // kept on the card or the button pressed
@@ -16785,7 +16914,7 @@
         <span class="w3e-fine">${typeof where === 'string' ? esc(where) : where}</span>
         ${v.shareable && v.key ? vshMenu(v.key, label) : `<span class="w3e-fine vsh-why" title="${esc(T(vshSays(why)))}">${esc(T(VSH_WHY_SHORT[why] || 'Can’t be shared'))}</span>`}</li>`;
     }).join('');
-    return `<div class="group vsh"><div class="section-head"><h3>Import a shared car</h3>${riskTag('share')}
+    return `${typeof window !== 'undefined' && window.SGGaragePresets ? window.SGGaragePresets.renderPanelHtml(typeof localStorage !== 'undefined' ? localStorage : null, ic) : ''}<div class="group vsh"><div class="section-head"><h3>Import a shared car</h3>${riskTag('share')}
         <p>Paste a code someone shared (it starts with SGV2- or SGV1-), or open a vehicle file (.sgvehicle.json). You see the car and what Save Garage’s checks say about it in this save before anything changes. It goes in with its parts, upgrades, plate and phone-app name, under new identities of this save.</p></div>
       ${input}${err}${prev}${pending}</div>
       <div class="group vsh"><div class="section-head"><h3>Share your cars</h3>${riskTag(ok.some(v => v.where === 'storage') ? 'experimental' : 'share')}
@@ -30568,6 +30697,7 @@
         <p>Your edits are ready. The PS5 only takes a save once its old one is gone, so you delete it right before you send, in the steps below.</p>
         ${stepGuide('send')}</section>
       <div class="stack st3-body">
+        ${uploading ? '' : (typeof window !== 'undefined' && window.SGSendGuard ? window.SGSendGuard.renderHtml(typeof sessionStorage !== 'undefined' ? sessionStorage : null, st, edited, ic) : '')}
         ${uploading ? '' : ipv6PathCard(st)}
         ${uploading || NO_FILES.includes(job.hint) ? '' : sendMusts(total)}
         ${uploading ? '' : sendSlots(st, edited)}
@@ -34115,6 +34245,9 @@
     if (a.startsWith('pa-')) { onPlayAs(a, b); return; }
     if (a.startsWith('ns-')) { onNpcSwap(a, b); return; }   // NPC swap (1.59.0): Character looks' handler and the model swap's, in one section   // Play as another character, the sheet from the Edit step's main view (playas)
     if (a.startsWith('bs-')) { onBody3d(a, b); return; }    // Body sliders' approximate 3D preview (GitHub #465)
+    if (a.startsWith('bp-')) { onBodyPresets(a, b); return; }
+    if (a.startsWith('sg-guard-')) { onSendGuard(a, b); return; }
+    if (a.startsWith('gp-')) { onGaragePresets(a, b); return; }
     if (a.startsWith('cl-')) { onCharLooks(a, b); return; }
     if (a.startsWith('nd-')) { onNpcDress(a, b); return; }   // 1.60.0 (npcdress): Wear it now over an NPC look   // Character looks (charlooks.py)
     if (a.startsWith('wd-')) {                  // Wardrobe and gear

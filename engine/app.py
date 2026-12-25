@@ -11380,6 +11380,38 @@ class H(BaseHTTPRequestHandler):
                     raise Fail('invalid_recovery_file')
                 open_decrypted(parse_qs(urlsplit(self.path).query).get('name', [''])[0], data)
                 return self._send(200, public_state())
+            if urlsplit(self.path).path == '/api/local-snapshot':
+                with LOCK:
+                    sess = STATE.get('session')
+                if not sess or not Path(sess).is_dir():
+                    raise Fail('no_session')
+                sess_path = Path(sess)
+                snap_id = time.strftime('%Y%m%d-%H%M%S') + '-' + uuid.uuid4().hex[:6]
+                snap_dir = DATA / 'snapshots' / snap_id
+                snap_dir.mkdir(parents=True, exist_ok=True)
+                archived = []
+                total_bytes = 0
+                for sub in ('orig', 'mod'):
+                    src_sub = sess_path / sub
+                    if not src_sub.is_dir():
+                        continue
+                    for p in sorted(src_sub.rglob('*')):
+                        if not p.is_file() or p.is_symlink():
+                            continue
+                        rel = str(p.relative_to(sess_path)).replace('\\', '/')
+                        dst = snap_dir / rel
+                        dst.parent.mkdir(parents=True, exist_ok=True)
+                        shutil.copy2(p, dst)
+                        digest = hashlib.sha256(dst.read_bytes()).hexdigest()
+                        sz = dst.stat().st_size
+                        total_bytes += sz
+                        archived.append({'relativePath': rel, 'sizeBytes': sz, 'sha256': digest})
+                created_at = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())
+                manifest = {'id': snap_id, 'createdAt': created_at, 'session': sess_path.name,
+                            'fileCount': len(archived), 'totalBytes': total_bytes, 'files': archived}
+                (snap_dir / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
+                return self._send(200, {'ok': True, 'id': snap_id, 'fileCount': len(archived),
+                                        'totalBytes': total_bytes, 'createdAt': created_at, 'path': str(snap_dir)})
             if urlsplit(self.path).path == '/api/recover-slot':
                 if STATE.get('localEdit'):
                     raise Fail('selection_changed')
