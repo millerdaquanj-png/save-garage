@@ -10919,6 +10919,28 @@ class H(BaseHTTPRequestHandler):
             return self._send(200, {'drafts': draft_store().get([k for k in keys if k in mine])})
         if path == '/api/local-library':
             return self._send(200, {'files': local_edit_files()})
+        if path == '/api/local-snapshots':
+            snap_root = DATA / 'snapshots'
+            snaps = []
+            if snap_root.is_dir():
+                for d in sorted(snap_root.iterdir(), reverse=True):
+                    mp = d / 'manifest.json'
+                    if not d.is_dir() or not mp.is_file():
+                        continue
+                    try:
+                        m = json.loads(mp.read_text(encoding='utf-8'))
+                        snaps.append({
+                            'id': m.get('id', d.name),
+                            'createdAt': m.get('createdAt', ''),
+                            'session': m.get('session', ''),
+                            'label': m.get('label', ''),
+                            'notes': m.get('notes', ''),
+                            'fileCount': int(m.get('fileCount', 0)),
+                            'totalBytes': int(m.get('totalBytes', 0)),
+                        })
+                    except Exception:
+                        continue
+            return self._send(200, {'snapshots': snaps, 'folder': str(snap_root)})
         if path == '/api/local-history':
             with LOCK:
                 history = snapshot_history()
@@ -11407,11 +11429,114 @@ class H(BaseHTTPRequestHandler):
                         total_bytes += sz
                         archived.append({'relativePath': rel, 'sizeBytes': sz, 'sha256': digest})
                 created_at = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())
+                body = self._json_body(n) if n > 0 else {}
+                label = str(body.get('label') or '').strip()[:80]
+                notes = str(body.get('notes') or '').strip()[:240]
                 manifest = {'id': snap_id, 'createdAt': created_at, 'session': sess_path.name,
+                            'label': label, 'notes': notes,
                             'fileCount': len(archived), 'totalBytes': total_bytes, 'files': archived}
                 (snap_dir / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
-                return self._send(200, {'ok': True, 'id': snap_id, 'fileCount': len(archived),
-                                        'totalBytes': total_bytes, 'createdAt': created_at, 'path': str(snap_dir)})
+                return self._send(200, {'ok': True, 'id': snap_id, 'label': label, 'notes': notes,
+                                        'fileCount': len(archived), 'totalBytes': total_bytes,
+                                        'createdAt': created_at, 'path': str(snap_dir)})
+            if urlsplit(self.path).path == '/api/local-snapshot-verify':
+                body = self._json_body(n)
+                snap_id = str(body.get('id') or '').strip()
+                if not re.fullmatch(r'[0-9A-Za-z._-]{4,96}', snap_id) or '..' in snap_id:
+                    raise Fail('bad_request', 'bad snapshot id')
+                snap_dir = DATA / 'snapshots' / snap_id
+                mp = snap_dir / 'manifest.json'
+                if not mp.is_file():
+                    raise Fail('bad_slot', 'snapshot not found')
+                m = json.loads(mp.read_text(encoding='utf-8'))
+                missing, corrupted = [], []
+                for f in m.get('files') or []:
+                    rel = str(f.get('relativePath') or '')
+                    if not rel or '..' in Path(rel).parts or Path(rel).is_absolute():
+                        corrupted.append(rel)
+                        continue
+                    fp = snap_dir / rel
+                    if not fp.is_file():
+                        missing.append(rel)
+                    elif hashlib.sha256(fp.read_bytes()).hexdigest() != f.get('sha256'):
+                        corrupted.append(rel)
+                valid = not missing and not corrupted
+                return self._send(200, {'ok': True, 'id': snap_id, 'valid': valid,
+                                        'checkedFiles': len(m.get('files') or []),
+                                        'missingFiles': missing, 'corruptedFiles': corrupted})
+            if urlsplit(self.path).path == '/api/local-snapshot-note':
+                body = self._json_body(n)
+                snap_id = str(body.get('id') or '').strip()
+                if not re.fullmatch(r'[0-9A-Za-z._-]{4,96}', snap_id) or '..' in snap_id:
+                    raise Fail('bad_request', 'bad snapshot id')
+                mp = DATA / 'snapshots' / snap_id / 'manifest.json'
+                if not mp.is_file():
+                    raise Fail('bad_slot', 'snapshot not found')
+                m = json.loads(mp.read_text(encoding='utf-8'))
+                m['label'] = str(body.get('label') or '').strip()[:80]
+                m['notes'] = str(body.get('notes') or '').strip()[:240]
+                mp.write_text(json.dumps(m, indent=2) + '\n', encoding='utf-8')
+                return self._send(200, {'ok': True, 'id': snap_id, 'label': m['label'], 'notes': m['notes']})
+            if urlsplit(self.path).path == '/api/local-snapshot-restore':
+                body = self._json_body(n)
+                snap_id = str(body.get('id') or '').strip()
+                if not re.fullmatch(r'[0-9A-Za-z._-]{4,96}', snap_id) or '..' in snap_id:
+                    raise Fail('bad_request', 'bad snapshot id')
+                with LOCK:
+                    sess = STATE.get('session')
+                if not sess or not Path(sess).is_dir():
+                    raise Fail('no_session')
+                sess_path = Path(sess)
+                snap_dir = DATA / 'snapshots' / snap_id
+                mp = snap_dir / 'manifest.json'
+                if not mp.is_file():
+                    raise Fail('bad_slot', 'snapshot not found')
+                m = json.loads(mp.read_text(encoding='utf-8'))
+                # Verify SHA-256 integrity before modifying anything
+                for f in m.get('files') or []:
+                    rel = str(f.get('relativePath') or '')
+                    if not rel or '..' in Path(rel).parts or Path(rel).is_absolute():
+                        raise Fail('bad_request', 'invalid snapshot manifest')
+                    fp = snap_dir / rel
+                    if not fp.is_file() or hashlib.sha256(fp.read_bytes()).hexdigest() != f.get('sha256'):
+                        raise Fail('bad_request', 'snapshot failed SHA-256 integrity check')
+                # Create automatic pre-restore safety snapshot of current mod/
+                safety_id = time.strftime('%Y%m%d-%H%M%S') + '-pre-restore-' + uuid.uuid4().hex[:4]
+                safety_dir = DATA / 'snapshots' / safety_id
+                safety_files = []
+                safety_bytes = 0
+                for sub in ('orig', 'mod'):
+                    src_sub = sess_path / sub
+                    if not src_sub.is_dir():
+                        continue
+                    for p in sorted(src_sub.rglob('*')):
+                        if not p.is_file() or p.is_symlink():
+                            continue
+                        rel = str(p.relative_to(sess_path)).replace('\\', '/')
+                        dst = safety_dir / rel
+                        dst.parent.mkdir(parents=True, exist_ok=True)
+                        shutil.copy2(p, dst)
+                        safety_files.append({'relativePath': rel, 'sizeBytes': dst.stat().st_size,
+                                             'sha256': hashlib.sha256(dst.read_bytes()).hexdigest()})
+                        safety_bytes += dst.stat().st_size
+                if safety_files:
+                    (safety_dir / 'manifest.json').write_text(json.dumps({
+                        'id': safety_id, 'createdAt': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
+                        'session': sess_path.name, 'label': f'Auto pre-restore before {snap_id}', 'notes': '',
+                        'fileCount': len(safety_files), 'totalBytes': safety_bytes, 'files': safety_files,
+                    }, indent=2) + '\n', encoding='utf-8')
+                restored = 0
+                for f in m.get('files') or []:
+                    rel = str(f.get('relativePath') or '')
+                    if not rel.startswith(('mod/', 'orig/')):
+                        continue
+                    src = snap_dir / rel
+                    dst = sess_path / rel
+                    dst.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(src, dst)
+                    restored += 1
+                return self._send(200, {'ok': True, 'restoredId': snap_id, 'restoredFiles': restored,
+                                        'safetySnapshotId': safety_id if safety_files else None})
             if urlsplit(self.path).path == '/api/recover-slot':
                 if STATE.get('localEdit'):
                     raise Fail('selection_changed')

@@ -711,4 +711,202 @@ select:focus-visible {
   gap: 0.4rem;
 }
 
+/* ================================================================ Snapshot Vault, Playstyles & Cmd+K Spotlight */
+.sv-dlg {
+  inline-size: min(46rem, 94vw);
+  max-block-size: 86vh;
+  padding: 0;
+}
+
+.sv-dlg-in {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.25rem 1.4rem;
+}
+
+.sv-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.sv-head h3 {
+  margin: 0 0 0.25rem 0;
+  font-size: 1.25rem;
+}
+
+.sv-new,
+.sv-edit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.sv-new input,
+.sv-edit input {
+  flex: 1 1 16rem;
+  min-height: 2.3rem;
+  padding: 0.4rem 0.75rem;
+}
+
+.sv-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  max-block-size: 22rem;
+  overflow-y: auto;
+}
+
+.sv-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 16px;
+  border: 1px solid rgb(255 255 255 / 0.11);
+  background: rgb(32 32 40 / 0.74);
+}
+
+.sv-row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.sv-row-top,
+.sv-row-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.sv-row-sub {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--sg-text-2, #a1a1aa);
+}
+
+.ps-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.9rem 1rem;
+  border-radius: 16px;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  background: rgb(32 32 40 / 0.74);
+}
+
+.ps-card-top {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.cmd-dlg {
+  inline-size: min(38rem, 94vw);
+  padding: 0;
+  margin-top: min(14vh, 7rem);
+  margin-bottom: auto;
+}
+
+.cmd-in {
+  display: flex;
+  flex-direction: column;
+}
+
+.cmd-top {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid rgb(255 255 255 / 0.1);
+}
+
+.cmd-input {
+  flex: 1;
+  border: 0 !important;
+  background: transparent !important;
+  font-size: 1.05rem;
+  padding: 0.2rem 0 !important;
+  box-shadow: none !important;
+}
+
+.cmd-kbd {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.18rem 0.5rem;
+  border-radius: 6px;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  background: rgb(255 255 255 / 0.08);
+  color: var(--sg-text-2, #a1a1aa);
+}
+
+.cmd-list {
+  list-style: none;
+  margin: 0;
+  padding: 0.45rem;
+  max-block-size: 22rem;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.cmd-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background-color 110ms ease;
+}
+
+.cmd-item.is-active,
+.cmd-item:hover {
+  background: rgb(255 255 255 / 0.12);
+}
+
+.cmd-item-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.cmd-item-main small {
+  font-size: 0.78rem;
+  color: var(--sg-text-2, #a1a1aa);
+}
+
+.cmd-empty {
+  padding: 1.2rem;
+  text-align: center;
+  font-size: 0.88rem;
+  color: var(--sg-text-2, #a1a1aa);
+}
+
+.cmd-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.55rem 1rem;
+  font-size: 0.74rem;
+  color: var(--sg-text-3, #71717a);
+  border-top: 1px solid rgb(255 255 255 / 0.08);
+}
+
+
 

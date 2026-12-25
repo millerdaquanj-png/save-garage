@@ -13115,6 +13115,12 @@
       render();
       return;
     }
+    if (a === 'sg-guard-vault') {
+      if (typeof window !== 'undefined' && window.SGSnapshots) {
+        await window.SGSnapshots.openVault({api, toast, onRestore: () => loadState()});
+      }
+      return;
+    }
     if (a === 'sg-guard-snapshot') {
       try {
         const res = await api('/api/local-snapshot', {});
@@ -13180,6 +13186,85 @@
       document.body.append(aEl); aEl.click(); aEl.remove();
       setTimeout(() => URL.revokeObjectURL(aEl.href), 5000);
       toast('Saved vehicle presets JSON to downloads.', 'ok');
+    }
+  }
+  async function applyPlaystyleById(profileId) {
+    const PS = typeof window !== 'undefined' ? window.SGPlaystyles : null;
+    const s = slotOf(S.slot);
+    if (!PS || !s) { toast('Open a save first.'); return false; }
+    const plan = PS.planProfile(profileId, s);
+    if (!plan) return false;
+    const d = draftOf(s.file);
+    for (const m of plan.moneyEdits) d.money[`${m.inv}:${m.idx}`] = m;
+    for (const am of plan.ammoEdits) d.ammo[`${am.inv}:${am.idx}`] = am;
+    for (const st of plan.statEdits) d.stats[`${st.group}:${st.row}`] = st;
+    if (plan.bodyPresets && typeof window !== 'undefined' && window.SGBodyPresets && wdExp()) {
+      for (const [who, bpId] of Object.entries(plan.bodyPresets)) {
+        const bp = window.SGBodyPresets.findById(localStorage, bpId);
+        const R = S.items[s.file]?.charLooks;
+        if (bp && R) {
+          const got = clShapeRead(R, bp.code);
+          if (got) {
+            d.charLooks = clEdit(d.charLooks);
+            d.charLooks[who] = {...(d.charLooks[who] || {}), shape: got};
+          }
+        }
+      }
+    }
+    render();
+    toast(`Staged "${plan.profile.name}" (${plan.totalChanges} edits). Click Save edits to apply.`, 'ok');
+    return true;
+  }
+  async function onTeleportFavs(a, b) {
+    const TPF = typeof window !== 'undefined' ? window.SGTeleportFavs : null;
+    const s = slotOf(S.slot);
+    if (!TPF || !s) return;
+    if (a === 'tpf-tag') {
+      S.tpfTag = b.dataset.tpfTag || 'all';
+      render();
+      return;
+    }
+    if (a === 'tpf-save') {
+      const P = tpTeleport(s), st = tpx(s.file), cur = draftOf(s.file).world.teleport;
+      const x = Number($('#tp-x')?.value || cur?.custom?.x || st.res?.x || st.m?.x || P?.pos?.x);
+      const y = Number($('#tp-y')?.value || cur?.custom?.y || st.res?.y || st.m?.y || P?.pos?.y);
+      const z = Number($('#tp-z')?.value || cur?.custom?.z || st.res?.z || P?.pos?.z || 10);
+      const nm = ($('#tpf-name')?.value || '').trim() || `Leonida Spot ${TPF.list(localStorage).length + 1}`;
+      const tag = $('#tpf-tag-in')?.value || 'custom';
+      if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) {
+        toast('Place a marker on the map or enter X/Y/Z first.', 'error');
+        return;
+      }
+      const saved = TPF.save(localStorage, {name: nm, tag, x, y, z});
+      if (saved) { render(); toast(`Saved teleport spot "${saved.name}".`, 'ok'); }
+      return;
+    }
+    if (a === 'tpf-jump') {
+      const spot = TPF.findById(localStorage, b.dataset.tpfId);
+      const P = tpTeleport(s), st = tpx(s.file);
+      if (!spot || !P) return;
+      draftOf(s.file).world.teleport = {custom: {x: spot.x, y: spot.y, z: spot.z}};
+      st.mode = 'custom';
+      st.m = {x: spot.x, y: spot.y};
+      st.problem = null;
+      st.res = {confidence: 'custom', x: spot.x, y: spot.y, z: spot.z + (P.lift || 0)};
+      render();
+      toast(`Teleport staged to "${spot.name}". Click Save edits to apply.`, 'ok');
+      return;
+    }
+    if (a === 'tpf-del') {
+      if (TPF.remove(localStorage, b.dataset.tpfId)) { render(); toast('Teleport spot deleted.', 'ok'); }
+      return;
+    }
+    if (a === 'tpf-export') {
+      const text = TPF.exportText(localStorage);
+      const aEl = document.createElement('a');
+      aEl.href = URL.createObjectURL(new Blob([text], {type: 'application/json'}));
+      aEl.download = `save-garage-teleport-spots-${new Date().toISOString().slice(0, 10)}.json`;
+      aEl.className = 'vh';
+      document.body.append(aEl); aEl.click(); aEl.remove();
+      setTimeout(() => URL.revokeObjectURL(aEl.href), 5000);
+      toast('Saved teleport spots JSON to downloads.', 'ok');
     }
   }
   // NPC swap's buttons: who, the filters, the next page, and Character looks' own actions (onCharLooks), the keyboard
@@ -29033,6 +29118,7 @@
       : `<div class="tpm-wait">${ic('spinner')}<span>Loading the map…</span></div>`;
     const whoLine = who === 'Jason' ? 'Only Jason, the character this save was made as, moves.' : 'Only Lucia, the character this save was made as, moves.';
     return `<div class="tp-page mx-page">${head}
+      ${typeof window !== 'undefined' && window.SGTeleportFavs ? window.SGTeleportFavs.renderHtml(typeof localStorage !== 'undefined' ? localStorage : null, S.tpfTag || 'all', ic) : ''}
       ${st3Trap(`<span>${whoLine}</span> <span>Street level works best. Keep a backup.</span>`)}
       <div class="tp3d" data-tpm-host>${S.tpMap ? '' : wait}</div>
       <p class="vh" id="tpm-live" role="status" aria-live="polite"></p>
@@ -34248,6 +34334,9 @@
     if (a.startsWith('bp-')) { onBodyPresets(a, b); return; }
     if (a.startsWith('sg-guard-')) { onSendGuard(a, b); return; }
     if (a.startsWith('gp-')) { onGaragePresets(a, b); return; }
+    if (a.startsWith('tpf-')) { onTeleportFavs(a, b); return; }
+    if (a === 'open-playstyles') { window.SGPlaystyles?.openModal({getSlot: () => slotOf(S.slot), apply: applyPlaystyleById}); return; }
+    if (a === 'open-cmd') { window.SGCommandPalette?.open(); return; }
     if (a.startsWith('cl-')) { onCharLooks(a, b); return; }
     if (a.startsWith('nd-')) { onNpcDress(a, b); return; }   // 1.60.0 (npcdress): Wear it now over an NPC look   // Character looks (charlooks.py)
     if (a.startsWith('wd-')) {                  // Wardrobe and gear
@@ -35465,4 +35554,54 @@
   api('/api/network', {}).catch(() => {});
   poll();
   openHash();
+  if (typeof window !== 'undefined' && window.SGCommandPalette) {
+    window.SGCommandPalette.init(() => {
+      const cmds = [
+        {title: 'Open Snapshot Vault', subtitle: 'Browse, verify SHA-256, label and restore snapshots', group: 'Safety', keywords: 'backup vault rollback restore', run: () => window.SGSnapshots?.openVault({api, toast, onRestore: () => poll()})},
+        {title: 'Archive SHA-256 Snapshot Now', subtitle: 'Create an immutable backup of your active session', group: 'Safety', keywords: 'backup snapshot save', run: () => onSendGuard('sg-guard-snapshot', {dataset: {}})},
+        {title: 'Open Playstyle Profiles', subtitle: '1-click multi-tab loadouts (Billionaire, Heist Ready, Challenge)', group: 'Profiles', keywords: 'macro loadout money stats ammo', run: () => window.SGPlaystyles?.openModal({getSlot: () => slotOf(S.slot), apply: applyPlaystyleById})},
+        {title: 'Go to Body Sliders', subtitle: 'Body Preset Shelf & SGBODY1- codes for Jason and Lucia', group: 'Navigate', keywords: 'body physique muscle weight', run: () => bsOpen(S.wd.who)},
+        {title: 'Go to Wardrobe & Gear', subtitle: 'Outfits, SG2- codes, and Wardrobe Power-Tools', group: 'Navigate', keywords: 'clothes outfit lucia jason', run: () => findGo({tab: 'wardrobe', wd: 'editor'})},
+        {title: 'Go to Garage & Share', subtitle: 'Vehicle editor & Garage Power-Tools pack manager', group: 'Navigate', keywords: 'cars vehicles sgv2 sgp3', run: () => findGo({tab: 'garage', ga: 'share'})},
+        {title: 'Go to Teleport', subtitle: 'Map teleport & Favorite Teleport Spots', group: 'Navigate', keywords: 'map location coordinates', run: () => findGo({tab: 'teleport'})},
+        {title: 'Go to Money', subtitle: 'Edit cash and bank balances', group: 'Navigate', keywords: 'cash bank wealth', run: () => findGo({tab: 'money'})},
+        {title: 'Go to Send to PS5', subtitle: 'Pre-Transfer Diff, PS5 Guard & Data Transfer', group: 'Navigate', keywords: 'transfer ps5 upload send', run: () => { S.manualView = 'send'; S.mainKey = ''; renderMain(); }},
+      ];
+      for (const p of window.SGPlaystyles?.PROFILES || []) {
+        cmds.push({
+          title: `Stage Playstyle: ${p.name}`,
+          subtitle: p.tagline,
+          group: 'Playstyle',
+          keywords: `profile loadout ${p.id}`,
+          run: () => applyPlaystyleById(p.id),
+        });
+      }
+      for (const bp of window.SGBodyPresets?.list(localStorage) || []) {
+        const whoLabel = bp.who === 'jason' ? 'Jason' : 'Lucia';
+        cmds.push({
+          title: `Apply Body Preset (${whoLabel}): ${bp.name}`,
+          subtitle: bp.note || 'SGBODY1- body code',
+          group: 'Body',
+          keywords: `body physique ${bp.who} sgbody1`,
+          run: async () => {
+            bsOpen(bp.who);
+            setTimeout(() => onBodyPresets('bp-apply', {dataset: {who: bp.who, bpId: bp.id}}), 50);
+          },
+        });
+      }
+      for (const sp of window.SGTeleportFavs?.list(localStorage) || []) {
+        cmds.push({
+          title: `Teleport to: ${sp.name}`,
+          subtitle: `${sp.tag} (X ${sp.x}, Y ${sp.y}, Z ${sp.z})`,
+          group: 'Teleport',
+          keywords: `spot location map ${sp.tag}`,
+          run: () => {
+            findGo({tab: 'teleport'});
+            setTimeout(() => onTeleportFavs('tpf-jump', {dataset: {tpfId: sp.id}}), 50);
+          },
+        });
+      }
+      return cmds;
+    });
+  }
 })();

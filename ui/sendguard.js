@@ -166,6 +166,7 @@
           ${slotRows}
           <div class="sg-guard-snap">
             <button type="button" class="btn small" data-act="sg-guard-snapshot">${icon('download')}<span>Archive SHA-256 Snapshot</span></button>
+            <button type="button" class="btn small quiet" data-act="sg-guard-vault">${icon('folder')}<span>Open Snapshot Vault</span></button>
             <span class="note" data-no-i18n>${esc(snapText)}</span>
           </div>
         </div>
