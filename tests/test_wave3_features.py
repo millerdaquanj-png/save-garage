@@ -209,6 +209,10 @@ class Wave3FeaturesTests(unittest.TestCase):
         self.assertIn("SGNpcFavs.renderShelfHtml", app)
         self.assertIn("ns-mode", app)
         self.assertIn("onQuickTools", app)
+        # Ensure custom ns-* actions are matched BEFORE generic a.startsWith('ns-')
+        generic_ns = app.index("if (a.startsWith('ns-'))")
+        for act in ("if (a === 'ns-quick-who')", "if (a === 'ns-jump-picker')", "if (a === 'ns-with-body')", "if (a === 'ns-mode')", "if (a === 'ns-pin')"):
+            self.assertLess(app.index(act), generic_ns, f"{act} must run before a.startsWith('ns-')")
 
 
 if __name__ == "__main__":

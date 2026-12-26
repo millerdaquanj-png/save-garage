@@ -12976,6 +12976,7 @@
         <button type="button" class="btn small qt-pill${who === 'jason' ? ' primary' : ''}" data-act="ns-quick-who" data-who="jason">Jason Faces</button>
         <button type="button" class="btn small qt-pill${isFaceOnly ? ' primary' : ''}" data-act="ns-mode" data-who="${who}" data-mode="face" aria-pressed="${isFaceOnly ? 'true' : 'false'}">Face Only</button>
         <button type="button" class="btn small qt-pill${!isFaceOnly ? ' primary' : ''}" data-act="ns-mode" data-who="${who}" data-mode="full" aria-pressed="${!isFaceOnly ? 'true' : 'false'}">Full Look</button>
+        <button type="button" class="btn small qt-pill${S.wd.nsF === 'body' ? ' primary' : ''}" data-act="ns-with-body" data-who="${who}">With a body (Skin)</button>
         <button type="button" class="btn small qt-pill" data-act="ns-jump-picker">Jump to Face Picker ↓</button>
         <button type="button" class="btn small quiet qt-pill" data-act="open-cmd" data-no-i18n>Search Any Face (⌘K)</button>
       </div>
@@ -34148,25 +34149,6 @@
     if (a === 'nl-more') { onNails(a, b); return; }   // the nail salon: the next page of owned nail polishes
     if (a === 'cl-go') { nw3GoTo(b.dataset.place, b.dataset.who); return; }   // Play as another character: to Character looks or the model swap
     if (a.startsWith('pa-')) { onPlayAs(a, b); return; }
-    if (a.startsWith('ns-')) { onNpcSwap(a, b); return; }   // NPC swap (1.59.0): Character looks' handler and the model swap's, in one section   // Play as another character, the sheet from the Edit step's main view (playas)
-    if (a.startsWith('bs-')) { onBody3d(a, b); return; }    // Body sliders' approximate 3D preview (GitHub #465)
-    if (a.startsWith('bp-')) { onBodyPresets(a, b); return; }
-    if (a.startsWith('sg-guard-')) { onSendGuard(a, b); return; }
-    if (a.startsWith('gp-')) { onGaragePresets(a, b); return; }
-    if (a.startsWith('tpf-')) { onTeleportFavs(a, b); return; }
-    if (a === 'open-playstyles') { window.SGPlaystyles?.openModal({getSlot: playstyleSlot, apply: applyPlaystyleById}); return; }
-    if (a === 'open-snapshots') { window.SGSnapshots?.openVault({api, toast, onRestore: () => poll()}); return; }
-    if (a === 'open-bundle') { window.SGDataBundle?.openBundleModal({local: typeof localStorage !== 'undefined' ? localStorage : null, toast, onImport: () => render()}); return; }
-    if (a === 'ov-body') { bsOpen(S.wd.who); return; }
-    if (a === 'ov-faceswap') {
-      const targetWho = ['lucia', 'jason'].includes(b.dataset?.who) ? b.dataset.who : S.wd.who;
-      nsOpen(targetWho);
-      setTimeout(() => {
-        const pickEl = $('#ns-pick-h') || $('[data-ns-q]');
-        pickEl?.scrollIntoView?.({behavior: 'smooth', block: 'start'});
-      }, 90);
-      return;
-    }
     if (a === 'ns-quick-who') {
       const targetWho = b.dataset?.who === 'jason' ? 'jason' : 'lucia';
       S.wd.who = targetWho;
@@ -34180,6 +34162,21 @@
       const pickEl = $('#ns-pick-h') || qEl;
       pickEl?.scrollIntoView?.({behavior: 'smooth', block: 'start'});
       if (qEl) setTimeout(() => qEl.focus({preventScroll: true}), 220);
+      return;
+    }
+    if (a === 'ns-with-body') {
+      const targetWho = b.dataset?.who === 'jason' ? 'jason' : 'lucia';
+      S.wd.who = targetWho;
+      S.wd.nsF = 'body';
+      S.wd.nsQ = '';
+      S.wd.nsLimit = NS_PAGE;
+      (S.wd.clParts ||= {})[targetWho] = [...CL_PARTS];
+      wdRender(true);
+      setTimeout(() => {
+        const qEl = $('[data-ns-q]');
+        ($('#ns-pick-h') || qEl)?.scrollIntoView?.({behavior: 'smooth', block: 'start'});
+      }, 40);
+      toast(`Showing full-body & skin looks for ${whoName(targetWho)}.`, 'ok');
       return;
     }
     if (a === 'ns-mode') {
@@ -34208,6 +34205,25 @@
       const res = NF.toggle(localStorage, targetWho, id, name);
       wdRender(true);
       toast(res.pinned ? `Pinned ${name} to Favorite Faces.` : `Unpinned ${name}.`, 'ok');
+      return;
+    }
+    if (a.startsWith('ns-')) { onNpcSwap(a, b); return; }   // NPC swap (1.59.0): Character looks' handler and the model swap's, in one section   // Play as another character, the sheet from the Edit step's main view (playas)
+    if (a.startsWith('bs-')) { onBody3d(a, b); return; }    // Body sliders' approximate 3D preview (GitHub #465)
+    if (a.startsWith('bp-')) { onBodyPresets(a, b); return; }
+    if (a.startsWith('sg-guard-')) { onSendGuard(a, b); return; }
+    if (a.startsWith('gp-')) { onGaragePresets(a, b); return; }
+    if (a.startsWith('tpf-')) { onTeleportFavs(a, b); return; }
+    if (a === 'open-playstyles') { window.SGPlaystyles?.openModal({getSlot: playstyleSlot, apply: applyPlaystyleById}); return; }
+    if (a === 'open-snapshots') { window.SGSnapshots?.openVault({api, toast, onRestore: () => poll()}); return; }
+    if (a === 'open-bundle') { window.SGDataBundle?.openBundleModal({local: typeof localStorage !== 'undefined' ? localStorage : null, toast, onImport: () => render()}); return; }
+    if (a === 'ov-body') { bsOpen(S.wd.who); return; }
+    if (a === 'ov-faceswap') {
+      const targetWho = ['lucia', 'jason'].includes(b.dataset?.who) ? b.dataset.who : S.wd.who;
+      nsOpen(targetWho);
+      setTimeout(() => {
+        const pickEl = $('#ns-pick-h') || $('[data-ns-q]');
+        pickEl?.scrollIntoView?.({behavior: 'smooth', block: 'start'});
+      }, 90);
       return;
     }
     if (a === 'ov-send') { S.manualView = 'send'; S.mainKey = ''; renderMain(); return; }
