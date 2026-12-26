@@ -64,7 +64,7 @@ class Wave3FeaturesTests(unittest.TestCase):
         self.assertTrue(out["second"]["ok"])
         self.assertEqual(out["second"]["totalImported"], 0)
         self.assertEqual(out["statsAfter"]["totalItems"], 8)
-        for act in ("open-cmd", "open-playstyles", "ov-body", "open-snapshots", "open-bundle", "ov-send"):
+        for act in ("open-cmd", "open-playstyles", "ov-faceswap", "ov-body", "open-snapshots", "open-bundle", "ov-send"):
             self.assertIn(f'data-act="{act}"', out["dockHtml"])
 
     def test_databundle_rejects_malformed_and_scam_payloads(self) -> None:

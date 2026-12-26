@@ -180,6 +180,10 @@
           <span class="ov-tile-ic">${icon('gauge')}</span>
           <span class="ov-tile-txt"><strong>Playstyle Profiles</strong><small>1-click full-save loadouts</small></span>
         </button>
+        <button type="button" class="ov-tile" data-act="ov-faceswap">
+          <span class="ov-tile-ic">${icon('user')}</span>
+          <span class="ov-tile-txt"><strong>Face &amp; NPC Swaps</strong><small>Swap Lucia or Jason’s face &amp; look</small></span>
+        </button>
         <button type="button" class="ov-tile" data-act="ov-body">
           <span class="ov-tile-ic">${icon('focus')}</span>
           <span class="ov-tile-txt"><strong>Body Presets</strong><small>${bodyCount ? `${bodyCount} custom + 8 built-in` : '8 built-in Jason & Lucia builds'}</small></span>

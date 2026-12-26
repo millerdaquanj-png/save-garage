@@ -5228,6 +5228,7 @@
         <div class="char-rings">${rings}</div>${why ? `<p class="char-msg">${esc(why)}</p>` : facts || '<div></div>'}
         <footer class="char-foot"><div class="char-stat"><span class="lbl">Cash</span><span class="${cash ? 'cash' : 'none'} fig">${cash ? '$' + nf.format(v) : '–'}</span>${cash && v !== cash.value ? `<span class="was">was $${nf.format(cash.value)}</span>` : ''}</div>
           <span class="pp3-edits"><span>Edits waiting</span> <span class="tag" data-count="world-${key}"></span></span>
+          <button class="btn small quiet" data-act="ov-faceswap" data-who="${key}" title="Open Face &amp; NPC Swaps for ${name}">${ic('user')}Face swap</button>
           <button class="btn small quiet go" id="ov-${key}-go" aria-labelledby="ov-${key}-go ov-${key}" data-act="tab" data-tab="world" data-who="${key}">Edit${ic('chevron-right', 1)}</button></footer>
       </article>`;
     };
@@ -12956,11 +12957,23 @@
     const on = wdExp(), c = R?.characters?.[who];
     const head = `<div class="section-head ns-head"><h2>NPC swap</h2>${riskTag('experimental')}
         <p class="wd3-lead">${esc('Play as another character: give Lucia or Jason the face, hair and body of Mandy, Vicki or one of the game’s other people. Nothing changes in your save until you save your edits.')}</p></div>`;
+    const quickBar = `<section class="qt-bar ns-quickbar" aria-label="Quick Face Swap Navigation">
+      <div class="qt-bar-head">
+        <span class="qt-bar-lbl">${ic('user')}<strong>Quick Face Swap</strong></span>
+        <span class="qt-bar-note">Switch character or jump straight to the face list.</span>
+      </div>
+      <div class="qt-pills">
+        <button type="button" class="btn small qt-pill${who === 'lucia' ? ' primary' : ''}" data-act="ns-quick-who" data-who="lucia">Lucia Faces</button>
+        <button type="button" class="btn small qt-pill${who === 'jason' ? ' primary' : ''}" data-act="ns-quick-who" data-who="jason">Jason Faces</button>
+        <button type="button" class="btn small qt-pill" data-act="ns-jump-picker">Jump to Face Picker ↓</button>
+        <button type="button" class="btn small quiet qt-pill" data-act="open-cmd" data-no-i18n>Search Any Face (⌘K)</button>
+      </div>
+    </section>`;
     // the Experimental options switch (the Wardrobe's own, kept in this browser), and the warning Character looks gives
     const gate = `<div class="ga-exp-top wd-exp-top ns-exp${on ? ' is-on' : ''}"><label class="toggle exp-switch"><input type="checkbox" role="switch" data-wd-exp aria-describedby="ns-exp-help" ${on ? 'checked' : ''}><span class="track" aria-hidden="true"></span> ${sign('caution')}<strong>Experimental options</strong></label>
         <p class="note${on ? ' warn' : ''}" id="ns-exp-help">${esc(on ? 'Experimental options are on: you can select a character.' : 'Turn on Experimental options to pick a character. The same switch is at the top of Wardrobe and gear.')}</p></div>`;
     const warn = `<div class="callout danger"><strong>${esc('Experimental, not tested on a PS5.')}</strong> <span>${esc('The game may not show the new look, or may show it broken (no face, or the wrong skin). Keep a backup of your save.')}</span></div>`;
-    const top = head + gate + warn + clHowFold(R, who);
+    const top = head + quickBar + gate + warn + clHowFold(R, who);
     // 1.67.0 (rd167b): the whole page in one centred column, like the approved Money page (.mx-page)
     const wrap = h => `<div class="ns-page">${h}</div>`;
     if (!R?.characters) return wrap(top + `<div class="callout">${esc('Character looks can’t read this save.')}</div>`);
@@ -13060,260 +13073,6 @@
     if (['lucia', 'jason'].includes(who)) S.wd.who = who;
     findGo({tab: 'body'});
   }
-  async function onBodyPresets(a, b) {
-    const BP = typeof window !== 'undefined' ? window.SGBodyPresets : null;
-    const s = slotOf(S.slot), who = ['lucia', 'jason'].includes(b.dataset.who) ? b.dataset.who : null;
-    if (!BP || !who) return;
-    if (a === 'bp-apply') {
-      if (!wdExp()) { toast('Turn on Experimental options first.'); return; }
-      const p = BP.findById(localStorage, b.dataset.bpId);
-      if (!p) return;
-      const box = $(`#cl-sl-code-${CSS.escape(who)}`);
-      if (box) box.value = p.code;
-      await onCharLooks('cl-sl-paste', {dataset: {who}});
-      return;
-    }
-    if (a === 'bp-copy') {
-      const p = BP.findById(localStorage, b.dataset.bpId);
-      if (!p) return;
-      const box = $(`#cl-sl-code-${CSS.escape(who)}`);
-      if (box) { box.value = p.code; box.select(); }
-      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(p.code).then(() => toast(`Copied "${p.name}" body code.`, 'ok'), () => toast('Code placed in the Body code box.'));
-      else toast('Code placed in the Body code box.');
-      return;
-    }
-    if (a === 'bp-save') {
-      if (!s || !wdExp()) return;
-      const R = S.items[s.file]?.charLooks, c = R?.characters?.[who];
-      if (!R || !c) return;
-      const d = draftOf(s.file), cw = clNowOf(s, R, who), eff = cw ? cw.shape : c.shape;
-      const pk = clEdit(d.charLooks)[who], shapeNow = pk?.shape || {};
-      const code = clShapeCode(R, {...(pk?.resetShape ? {} : eff), ...shapeNow});
-      if (!code) { toast('Move at least one body slider first to save a preset.'); return; }
-      const inp = $(`#bp-save-name-${CSS.escape(who)}`);
-      const nm = (inp?.value || '').trim() || `${who === 'jason' ? 'Jason' : 'Lucia'} Custom ${BP.list(localStorage, who).filter(x => !x.builtin).length + 1}`;
-      const saved = BP.save(localStorage, {who, name: nm, code});
-      if (!saved) { toast('Could not save preset in this browser.', 'error'); return; }
-      if (inp) inp.value = '';
-      wdRender(true);
-      toast(`Saved body preset "${saved.name}".`, 'ok');
-      return;
-    }
-    if (a === 'bp-del') {
-      if (BP.remove(localStorage, b.dataset.bpId)) { wdRender(true); toast('Body preset deleted.', 'ok'); }
-      return;
-    }
-    if (a === 'bp-export') {
-      const text = BP.exportText(localStorage);
-      const aEl = document.createElement('a');
-      aEl.href = URL.createObjectURL(new Blob([text], {type: 'application/json'}));
-      aEl.download = `save-garage-body-presets-${new Date().toISOString().slice(0, 10)}.json`;
-      aEl.className = 'vh';
-      document.body.append(aEl); aEl.click(); aEl.remove();
-      setTimeout(() => URL.revokeObjectURL(aEl.href), 5000);
-      toast('Saved custom body presets JSON to downloads.', 'ok');
-    }
-  }
-  async function onSendGuard(a, b) {
-    const SG = typeof window !== 'undefined' ? window.SGSendGuard : null;
-    if (!SG) return;
-    if (a === 'sg-guard-toggle') {
-      SG.toggleCheck(sessionStorage, b.dataset.guardId);
-      render();
-      return;
-    }
-    if (a === 'sg-guard-vault') {
-      if (typeof window !== 'undefined' && window.SGSnapshots) {
-        await window.SGSnapshots.openVault({api, toast, onRestore: () => loadState()});
-      }
-      return;
-    }
-    if (a === 'sg-guard-snapshot') {
-      try {
-        const res = await api('/api/local-snapshot', {});
-        if (res?.ok) {
-          SG.recordSnapshot(sessionStorage, res);
-          render();
-          toast(`Archived SHA-256 snapshot (${res.fileCount} files).`, 'ok');
-        }
-      } catch (e) {
-        toast(`Could not create snapshot: ${e?.message || 'open a save session first'}`, 'error');
-      }
-    }
-  }
-  async function onGaragePresets(a, b) {
-    const GP = typeof window !== 'undefined' ? window.SGGaragePresets : null;
-    if (!GP) return;
-    if (a === 'gp-import') {
-      const box = $('#gp-batch-in');
-      const res = GP.importBatch(localStorage, box?.value || '');
-      if (res.added > 0) {
-        if (box) box.value = '';
-        gaRender();
-        toast(`Imported ${res.added} vehicle preset(s).`, 'ok');
-      } else if (res.errors.length) {
-        toast(res.errors[0].reason, 'error');
-      } else {
-        toast('All valid codes in that batch are already saved.');
-      }
-      return;
-    }
-    if (a === 'gp-load') {
-      const item = GP.findById(localStorage, b.dataset.gpId);
-      const s = slotOf(S.slot);
-      if (!item || !s) return;
-      const box = $('#vsh-code');
-      if (box) box.value = item.code;
-      VSH.text = item.code;
-      await vshRead(s.file, 'code', item.code);
-      return;
-    }
-    if (a === 'gp-copy') {
-      const item = GP.findById(localStorage, b.dataset.gpId);
-      if (!item) return;
-      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(item.code).then(() => toast(`Copied "${item.name}" code.`, 'ok'), () => toast('Could not copy to clipboard.', 'error'));
-      return;
-    }
-    if (a === 'gp-copy-all') {
-      const text = GP.exportCodeList(localStorage);
-      if (!text) return;
-      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(() => toast('Copied all saved vehicle codes.', 'ok'), () => toast('Could not copy to clipboard.', 'error'));
-      return;
-    }
-    if (a === 'gp-del') {
-      if (GP.remove(localStorage, b.dataset.gpId)) { gaRender(); toast('Vehicle preset deleted.', 'ok'); }
-      return;
-    }
-    if (a === 'gp-export') {
-      const text = GP.exportText(localStorage);
-      const aEl = document.createElement('a');
-      aEl.href = URL.createObjectURL(new Blob([text], {type: 'application/json'}));
-      aEl.download = `save-garage-car-presets-${new Date().toISOString().slice(0, 10)}.json`;
-      aEl.className = 'vh';
-      document.body.append(aEl); aEl.click(); aEl.remove();
-      setTimeout(() => URL.revokeObjectURL(aEl.href), 5000);
-      toast('Saved vehicle presets JSON to downloads.', 'ok');
-    }
-  }
-  function playstyleSlot() {
-    const s = slotOf(S.slot);
-    if (!s) return null;
-    const det = S.detail[s.file];
-    return det ? {...s, ammo: det.ammo || s.ammo, stats: det.stats || s.stats} : s;
-  }
-  async function applyPlaystyleById(profileId) {
-    const PS = typeof window !== 'undefined' ? window.SGPlaystyles : null;
-    const s = playstyleSlot();
-    if (!PS || !s) { toast('Open a save first.'); return false; }
-    const plan = PS.planProfile(profileId, s);
-    if (!plan) return false;
-    const d = draftOf(s.file);
-    for (const m of plan.moneyEdits) d.money[`${m.inv}:${m.idx}`] = m;
-    for (const am of plan.ammoEdits) d.ammo[`${am.inv}:${am.idx}`] = am;
-    for (const st of plan.statEdits) d.stats[`${st.group}:${st.row}`] = st;
-    if (plan.bodyPresets && typeof window !== 'undefined' && window.SGBodyPresets && wdExp()) {
-      for (const [who, bpId] of Object.entries(plan.bodyPresets)) {
-        const bp = window.SGBodyPresets.findById(localStorage, bpId);
-        const R = S.items[s.file]?.charLooks;
-        if (bp && R) {
-          const got = clShapeRead(R, bp.code);
-          if (got) {
-            d.charLooks = clEdit(d.charLooks);
-            d.charLooks[who] = {...(d.charLooks[who] || {}), shape: got};
-          }
-        }
-      }
-    }
-    render();
-    toast(`Staged "${plan.profile.name}" (${plan.totalChanges} edits). Click Save edits to apply.`, 'ok');
-    return true;
-  }
-  function onQuickTools(a, b) {
-    const QT = typeof window !== 'undefined' ? window.SGQuickTools : null;
-    const s = slotOf(S.slot);
-    if (!QT || !s) { toast('Open a save first.'); return; }
-    const d = draftOf(s.file);
-    if (a === 'qt-money') {
-      const mode = b?.dataset?.qtMode;
-      const res = QT.planMoneyPreset(mode, s.items || [], d.money || {});
-      if (!res.ok) { toast(res.reason, 'error'); return; }
-      for (const e of res.edits) {
-        const key = `${e.inv}:${e.idx}`;
-        const orig = (s.items || []).find(x => x.inv === e.inv && x.idx === e.idx);
-        if (orig && orig.value === e.newValue) delete d.money[key];
-        else d.money[key] = e;
-      }
-      render();
-      toast(`Staged ${res.label} (${res.edits.length} balance${res.edits.length === 1 ? '' : 's'}). Click Save edits to apply.`, 'ok');
-      return;
-    }
-    if (a === 'qt-world') {
-      const moodId = b?.dataset?.qtMood;
-      const w = S.world[s.file];
-      const patch = QT.planWorldMood(moodId, w);
-      if (!patch) return;
-      d.world ??= {};
-      if (patch.time) d.world.time = patch.time;
-      if (patch.health != null) d.world.health = patch.health;
-      if (patch.armour) d.world.armour = patch.armour;
-      render();
-      toast(`Staged "${patch.label}". Click Save edits to apply.`, 'ok');
-    }
-  }
-  async function onTeleportFavs(a, b) {
-    const TPF = typeof window !== 'undefined' ? window.SGTeleportFavs : null;
-    const s = slotOf(S.slot);
-    if (!TPF || !s) return;
-    if (a === 'tpf-tag') {
-      S.tpfTag = b.dataset.tpfTag || 'all';
-      render();
-      return;
-    }
-    if (a === 'tpf-save') {
-      const P = tpTeleport(s), st = tpx(s.file), cur = draftOf(s.file).world.teleport;
-      const x = Number($('#tp-x')?.value || cur?.custom?.x || st.res?.x || st.m?.x || P?.pos?.x);
-      const y = Number($('#tp-y')?.value || cur?.custom?.y || st.res?.y || st.m?.y || P?.pos?.y);
-      const z = Number($('#tp-z')?.value || cur?.custom?.z || st.res?.z || P?.pos?.z || 10);
-      const nm = ($('#tpf-name')?.value || '').trim() || `Leonida Spot ${TPF.list(localStorage).length + 1}`;
-      const tag = $('#tpf-tag-in')?.value || 'custom';
-      if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) {
-        toast('Place a marker on the map or enter X/Y/Z first.', 'error');
-        return;
-      }
-      const saved = TPF.save(localStorage, {name: nm, tag, x, y, z});
-      if (saved) { render(); toast(`Saved teleport spot "${saved.name}".`, 'ok'); }
-      return;
-    }
-    if (a === 'tpf-jump') {
-      const spot = TPF.findById(localStorage, b.dataset.tpfId);
-      const P = tpTeleport(s), st = tpx(s.file);
-      if (!spot || !P) return;
-      draftOf(s.file).world.teleport = {custom: {x: spot.x, y: spot.y, z: spot.z}};
-      st.mode = 'custom';
-      st.m = {x: spot.x, y: spot.y};
-      st.problem = null;
-      st.res = {confidence: 'custom', x: spot.x, y: spot.y, z: spot.z + (P.lift || 0)};
-      render();
-      toast(`Teleport staged to "${spot.name}". Click Save edits to apply.`, 'ok');
-      return;
-    }
-    if (a === 'tpf-del') {
-      if (TPF.remove(localStorage, b.dataset.tpfId)) { render(); toast('Teleport spot deleted.', 'ok'); }
-      return;
-    }
-    if (a === 'tpf-export') {
-      const text = TPF.exportText(localStorage);
-      const aEl = document.createElement('a');
-      aEl.href = URL.createObjectURL(new Blob([text], {type: 'application/json'}));
-      aEl.download = `save-garage-teleport-spots-${new Date().toISOString().slice(0, 10)}.json`;
-      aEl.className = 'vh';
-      document.body.append(aEl); aEl.click(); aEl.remove();
-      setTimeout(() => URL.revokeObjectURL(aEl.href), 5000);
-      toast('Saved teleport spots JSON to downloads.', 'ok');
-    }
-  }
-  // NPC swap's buttons: who, the filters, the next page, and Character looks' own actions (onCharLooks), the keyboard
-  // kept on the card or the button pressed
   async function onNpcSwap(a, b) {
     const who = ['lucia', 'jason'].includes(b.dataset.who) ? b.dataset.who : null, W = S.wd;
     if (a === 'ns-open') { nsOpen(who, !!b.dataset.adv); return; }
@@ -34388,6 +34147,30 @@
     if (a === 'open-snapshots') { window.SGSnapshots?.openVault({api, toast, onRestore: () => poll()}); return; }
     if (a === 'open-bundle') { window.SGDataBundle?.openBundleModal({local: typeof localStorage !== 'undefined' ? localStorage : null, toast, onImport: () => render()}); return; }
     if (a === 'ov-body') { bsOpen(S.wd.who); return; }
+    if (a === 'ov-faceswap') {
+      const targetWho = ['lucia', 'jason'].includes(b.dataset?.who) ? b.dataset.who : S.wd.who;
+      nsOpen(targetWho);
+      setTimeout(() => {
+        const pickEl = $('#ns-pick-h') || $('[data-ns-q]');
+        pickEl?.scrollIntoView?.({behavior: 'smooth', block: 'start'});
+      }, 90);
+      return;
+    }
+    if (a === 'ns-quick-who') {
+      const targetWho = b.dataset?.who === 'jason' ? 'jason' : 'lucia';
+      S.wd.who = targetWho;
+      S.wd.nsLimit = NS_PAGE;
+      wdRender(true);
+      setTimeout(() => { $('#ns-pick-h')?.scrollIntoView?.({behavior: 'smooth', block: 'start'}); }, 40);
+      return;
+    }
+    if (a === 'ns-jump-picker') {
+      const qEl = $('[data-ns-q]');
+      const pickEl = $('#ns-pick-h') || qEl;
+      pickEl?.scrollIntoView?.({behavior: 'smooth', block: 'start'});
+      if (qEl) setTimeout(() => qEl.focus({preventScroll: true}), 220);
+      return;
+    }
     if (a === 'ov-send') { S.manualView = 'send'; S.mainKey = ''; renderMain(); return; }
     if (a === 'qt-money' || a === 'qt-world') { onQuickTools(a, b); return; }
     if (a === 'open-cmd') { window.SGCommandPalette?.open(); return; }
@@ -35608,6 +35391,261 @@
   api('/api/network', {}).catch(() => {});
   poll();
   openHash();
+  async function onBodyPresets(a, b) {
+    const BP = typeof window !== 'undefined' ? window.SGBodyPresets : null;
+    const s = slotOf(S.slot), who = ['lucia', 'jason'].includes(b.dataset.who) ? b.dataset.who : null;
+    if (!BP || !who) return;
+    if (a === 'bp-apply') {
+      if (!wdExp()) { toast('Turn on Experimental options first.'); return; }
+      const p = BP.findById(localStorage, b.dataset.bpId);
+      if (!p) return;
+      const box = $(`#cl-sl-code-${CSS.escape(who)}`);
+      if (box) box.value = p.code;
+      await onCharLooks('cl-sl-paste', {dataset: {who}});
+      return;
+    }
+    if (a === 'bp-copy') {
+      const p = BP.findById(localStorage, b.dataset.bpId);
+      if (!p) return;
+      const box = $(`#cl-sl-code-${CSS.escape(who)}`);
+      if (box) { box.value = p.code; box.select(); }
+      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(p.code).then(() => toast(`Copied "${p.name}" body code.`, 'ok'), () => toast('Code placed in the Body code box.'));
+      else toast('Code placed in the Body code box.');
+      return;
+    }
+    if (a === 'bp-save') {
+      if (!s || !wdExp()) return;
+      const R = S.items[s.file]?.charLooks, c = R?.characters?.[who];
+      if (!R || !c) return;
+      const d = draftOf(s.file), cw = clNowOf(s, R, who), eff = cw ? cw.shape : c.shape;
+      const pk = clEdit(d.charLooks)[who], shapeNow = pk?.shape || {};
+      const code = clShapeCode(R, {...(pk?.resetShape ? {} : eff), ...shapeNow});
+      if (!code) { toast('Move at least one body slider first to save a preset.'); return; }
+      const inp = $(`#bp-save-name-${CSS.escape(who)}`);
+      const nm = (inp?.value || '').trim() || `${who === 'jason' ? 'Jason' : 'Lucia'} Custom ${BP.list(localStorage, who).filter(x => !x.builtin).length + 1}`;
+      const saved = BP.save(localStorage, {who, name: nm, code});
+      if (!saved) { toast('Could not save preset in this browser.', 'error'); return; }
+      if (inp) inp.value = '';
+      wdRender(true);
+      toast(`Saved body preset "${saved.name}".`, 'ok');
+      return;
+    }
+    if (a === 'bp-del') {
+      if (BP.remove(localStorage, b.dataset.bpId)) { wdRender(true); toast('Body preset deleted.', 'ok'); }
+      return;
+    }
+    if (a === 'bp-export') {
+      const text = BP.exportText(localStorage);
+      const aEl = document.createElement('a');
+      aEl.href = URL.createObjectURL(new Blob([text], {type: 'application/json'}));
+      aEl.download = `save-garage-body-presets-${new Date().toISOString().slice(0, 10)}.json`;
+      aEl.className = 'vh';
+      document.body.append(aEl); aEl.click(); aEl.remove();
+      setTimeout(() => URL.revokeObjectURL(aEl.href), 5000);
+      toast('Saved custom body presets JSON to downloads.', 'ok');
+    }
+  }
+  async function onSendGuard(a, b) {
+    const SG = typeof window !== 'undefined' ? window.SGSendGuard : null;
+    if (!SG) return;
+    if (a === 'sg-guard-toggle') {
+      SG.toggleCheck(sessionStorage, b.dataset.guardId);
+      render();
+      return;
+    }
+    if (a === 'sg-guard-vault') {
+      if (typeof window !== 'undefined' && window.SGSnapshots) {
+        await window.SGSnapshots.openVault({api, toast, onRestore: () => loadState()});
+      }
+      return;
+    }
+    if (a === 'sg-guard-snapshot') {
+      try {
+        const res = await api('/api/local-snapshot', {});
+        if (res?.ok) {
+          SG.recordSnapshot(sessionStorage, res);
+          render();
+          toast(`Archived SHA-256 snapshot (${res.fileCount} files).`, 'ok');
+        }
+      } catch (e) {
+        toast(`Could not create snapshot: ${e?.message || 'open a save session first'}`, 'error');
+      }
+    }
+  }
+  async function onGaragePresets(a, b) {
+    const GP = typeof window !== 'undefined' ? window.SGGaragePresets : null;
+    if (!GP) return;
+    if (a === 'gp-import') {
+      const box = $('#gp-batch-in');
+      const res = GP.importBatch(localStorage, box?.value || '');
+      if (res.added > 0) {
+        if (box) box.value = '';
+        gaRender();
+        toast(`Imported ${res.added} vehicle preset(s).`, 'ok');
+      } else if (res.errors.length) {
+        toast(res.errors[0].reason, 'error');
+      } else {
+        toast('All valid codes in that batch are already saved.');
+      }
+      return;
+    }
+    if (a === 'gp-load') {
+      const item = GP.findById(localStorage, b.dataset.gpId);
+      const s = slotOf(S.slot);
+      if (!item || !s) return;
+      const box = $('#vsh-code');
+      if (box) box.value = item.code;
+      VSH.text = item.code;
+      await vshRead(s.file, 'code', item.code);
+      return;
+    }
+    if (a === 'gp-copy') {
+      const item = GP.findById(localStorage, b.dataset.gpId);
+      if (!item) return;
+      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(item.code).then(() => toast(`Copied "${item.name}" code.`, 'ok'), () => toast('Could not copy to clipboard.', 'error'));
+      return;
+    }
+    if (a === 'gp-copy-all') {
+      const text = GP.exportCodeList(localStorage);
+      if (!text) return;
+      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(() => toast('Copied all saved vehicle codes.', 'ok'), () => toast('Could not copy to clipboard.', 'error'));
+      return;
+    }
+    if (a === 'gp-del') {
+      if (GP.remove(localStorage, b.dataset.gpId)) { gaRender(); toast('Vehicle preset deleted.', 'ok'); }
+      return;
+    }
+    if (a === 'gp-export') {
+      const text = GP.exportText(localStorage);
+      const aEl = document.createElement('a');
+      aEl.href = URL.createObjectURL(new Blob([text], {type: 'application/json'}));
+      aEl.download = `save-garage-car-presets-${new Date().toISOString().slice(0, 10)}.json`;
+      aEl.className = 'vh';
+      document.body.append(aEl); aEl.click(); aEl.remove();
+      setTimeout(() => URL.revokeObjectURL(aEl.href), 5000);
+      toast('Saved vehicle presets JSON to downloads.', 'ok');
+    }
+  }
+  function playstyleSlot() {
+    const s = slotOf(S.slot);
+    if (!s) return null;
+    const det = S.detail[s.file];
+    return det ? {...s, ammo: det.ammo || s.ammo, stats: det.stats || s.stats} : s;
+  }
+  async function applyPlaystyleById(profileId) {
+    const PS = typeof window !== 'undefined' ? window.SGPlaystyles : null;
+    const s = playstyleSlot();
+    if (!PS || !s) { toast('Open a save first.'); return false; }
+    const plan = PS.planProfile(profileId, s);
+    if (!plan) return false;
+    const d = draftOf(s.file);
+    for (const m of plan.moneyEdits) d.money[`${m.inv}:${m.idx}`] = m;
+    for (const am of plan.ammoEdits) d.ammo[`${am.inv}:${am.idx}`] = am;
+    for (const st of plan.statEdits) d.stats[`${st.group}:${st.row}`] = st;
+    if (plan.bodyPresets && typeof window !== 'undefined' && window.SGBodyPresets && wdExp()) {
+      for (const [who, bpId] of Object.entries(plan.bodyPresets)) {
+        const bp = window.SGBodyPresets.findById(localStorage, bpId);
+        const R = S.items[s.file]?.charLooks;
+        if (bp && R) {
+          const got = clShapeRead(R, bp.code);
+          if (got) {
+            d.charLooks = clEdit(d.charLooks);
+            d.charLooks[who] = {...(d.charLooks[who] || {}), shape: got};
+          }
+        }
+      }
+    }
+    render();
+    toast(`Staged "${plan.profile.name}" (${plan.totalChanges} edits). Click Save edits to apply.`, 'ok');
+    return true;
+  }
+  function onQuickTools(a, b) {
+    const QT = typeof window !== 'undefined' ? window.SGQuickTools : null;
+    const s = slotOf(S.slot);
+    if (!QT || !s) { toast('Open a save first.'); return; }
+    const d = draftOf(s.file);
+    if (a === 'qt-money') {
+      const mode = b?.dataset?.qtMode;
+      const res = QT.planMoneyPreset(mode, s.items || [], d.money || {});
+      if (!res.ok) { toast(res.reason, 'error'); return; }
+      for (const e of res.edits) {
+        const key = `${e.inv}:${e.idx}`;
+        const orig = (s.items || []).find(x => x.inv === e.inv && x.idx === e.idx);
+        if (orig && orig.value === e.newValue) delete d.money[key];
+        else d.money[key] = e;
+      }
+      render();
+      toast(`Staged ${res.label} (${res.edits.length} balance${res.edits.length === 1 ? '' : 's'}). Click Save edits to apply.`, 'ok');
+      return;
+    }
+    if (a === 'qt-world') {
+      const moodId = b?.dataset?.qtMood;
+      const w = S.world[s.file];
+      const patch = QT.planWorldMood(moodId, w);
+      if (!patch) return;
+      d.world ??= {};
+      if (patch.time) d.world.time = patch.time;
+      if (patch.health != null) d.world.health = patch.health;
+      if (patch.armour) d.world.armour = patch.armour;
+      render();
+      toast(`Staged "${patch.label}". Click Save edits to apply.`, 'ok');
+    }
+  }
+  async function onTeleportFavs(a, b) {
+    const TPF = typeof window !== 'undefined' ? window.SGTeleportFavs : null;
+    const s = slotOf(S.slot);
+    if (!TPF || !s) return;
+    if (a === 'tpf-tag') {
+      S.tpfTag = b.dataset.tpfTag || 'all';
+      render();
+      return;
+    }
+    if (a === 'tpf-save') {
+      const P = tpTeleport(s), st = tpx(s.file), cur = draftOf(s.file).world.teleport;
+      const x = Number($('#tp-x')?.value || cur?.custom?.x || st.res?.x || st.m?.x || P?.pos?.x);
+      const y = Number($('#tp-y')?.value || cur?.custom?.y || st.res?.y || st.m?.y || P?.pos?.y);
+      const z = Number($('#tp-z')?.value || cur?.custom?.z || st.res?.z || P?.pos?.z || 10);
+      const nm = ($('#tpf-name')?.value || '').trim() || `Leonida Spot ${TPF.list(localStorage).length + 1}`;
+      const tag = $('#tpf-tag-in')?.value || 'custom';
+      if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) {
+        toast('Place a marker on the map or enter X/Y/Z first.', 'error');
+        return;
+      }
+      const saved = TPF.save(localStorage, {name: nm, tag, x, y, z});
+      if (saved) { render(); toast(`Saved teleport spot "${saved.name}".`, 'ok'); }
+      return;
+    }
+    if (a === 'tpf-jump') {
+      const spot = TPF.findById(localStorage, b.dataset.tpfId);
+      const P = tpTeleport(s), st = tpx(s.file);
+      if (!spot || !P) return;
+      draftOf(s.file).world.teleport = {custom: {x: spot.x, y: spot.y, z: spot.z}};
+      st.mode = 'custom';
+      st.m = {x: spot.x, y: spot.y};
+      st.problem = null;
+      st.res = {confidence: 'custom', x: spot.x, y: spot.y, z: spot.z + (P.lift || 0)};
+      render();
+      toast(`Teleport staged to "${spot.name}". Click Save edits to apply.`, 'ok');
+      return;
+    }
+    if (a === 'tpf-del') {
+      if (TPF.remove(localStorage, b.dataset.tpfId)) { render(); toast('Teleport spot deleted.', 'ok'); }
+      return;
+    }
+    if (a === 'tpf-export') {
+      const text = TPF.exportText(localStorage);
+      const aEl = document.createElement('a');
+      aEl.href = URL.createObjectURL(new Blob([text], {type: 'application/json'}));
+      aEl.download = `save-garage-teleport-spots-${new Date().toISOString().slice(0, 10)}.json`;
+      aEl.className = 'vh';
+      document.body.append(aEl); aEl.click(); aEl.remove();
+      setTimeout(() => URL.revokeObjectURL(aEl.href), 5000);
+      toast('Saved teleport spots JSON to downloads.', 'ok');
+    }
+  }
+  // NPC swap's buttons: who, the filters, the next page, and Character looks' own actions (onCharLooks), the keyboard
+  // kept on the card or the button pressed
+
   if (typeof window !== 'undefined' && window.SGCommandPalette) {
     window.SGCommandPalette.init(() => {
       const cmds = [
@@ -35617,6 +35655,8 @@
         {title: 'Open Playstyle Profiles', subtitle: '1-click multi-tab loadouts (Billionaire, Heist Ready, Challenge)', group: 'Profiles', keywords: 'macro loadout money stats ammo', run: () => window.SGPlaystyles?.openModal({getSlot: playstyleSlot, apply: applyPlaystyleById})},
         {title: 'Money: Max All Safe Balances', subtitle: 'Fill bank, cash, savings and stash to safe spendable caps', group: 'Money', keywords: 'cash bank max rich billionaire', run: () => { findGo({tab: 'money'}); setTimeout(() => onQuickTools('qt-money', {dataset: {qtMode: 'max-safe'}}), 40); }},
         {title: 'Money: Split Lucia & Jason Cash 50/50', subtitle: 'Divide combined wallet cash evenly between both characters', group: 'Money', keywords: 'split cash lucia jason balance', run: () => { findGo({tab: 'money'}); setTimeout(() => onQuickTools('qt-money', {dataset: {qtMode: 'split-even'}}), 40); }},
+        {title: 'Face & NPC Swap: Lucia', subtitle: 'Give Lucia another character’s face, hair or full look', group: 'Face Swap', keywords: 'face swap npc character mandy vicki sexyy red valentina lucia', run: () => { nsOpen('lucia'); setTimeout(() => $('#ns-pick-h')?.scrollIntoView?.({behavior: 'smooth', block: 'start'}), 90); }},
+        {title: 'Face & NPC Swap: Jason', subtitle: 'Give Jason another character’s face, hair or full look', group: 'Face Swap', keywords: 'face swap npc character cal jason', run: () => { nsOpen('jason'); setTimeout(() => $('#ns-pick-h')?.scrollIntoView?.({behavior: 'smooth', block: 'start'}), 90); }},
         {title: 'Go to Body Sliders', subtitle: 'Body Preset Shelf & SGBODY1- codes for Jason and Lucia', group: 'Navigate', keywords: 'body physique muscle weight', run: () => bsOpen(S.wd.who)},
         {title: 'Go to Wardrobe & Gear', subtitle: 'Outfits, SG2- codes, and Wardrobe Power-Tools', group: 'Navigate', keywords: 'clothes outfit lucia jason', run: () => findGo({tab: 'wardrobe', wd: 'editor'})},
         {title: 'Go to Garage & Share', subtitle: 'Vehicle editor & Garage Power-Tools pack manager', group: 'Navigate', keywords: 'cars vehicles sgv2 sgp3', run: () => findGo({tab: 'garage', ga: 'share'})},
@@ -35645,6 +35685,32 @@
             setTimeout(() => onBodyPresets('bp-apply', {dataset: {who: bp.who, bpId: bp.id}}), 50);
           },
         });
+      }
+      const curSlot = slotOf(S.slot);
+      const clPresets = curSlot && S.items[curSlot.file]?.charLooks?.presets;
+      if (clPresets) {
+        for (const whoKey of ['lucia', 'jason']) {
+          const whoLabel = whoKey === 'jason' ? 'Jason' : 'Lucia';
+          for (const p of clPresets[whoKey] || []) {
+            if (!p || p.id === 'own' || !p.name) continue;
+            cmds.push({
+              title: `Face Swap (${whoLabel}): ${p.name}`,
+              subtitle: p.confirmed ? 'Confirmed working look · jump to picker' : 'NPC face/look · jump to picker',
+              group: 'Face Swap',
+              keywords: `face swap npc character ${whoKey} ${p.name} ${p.aka || ''} ${p.model || ''}`,
+              run: () => {
+                S.wd.who = whoKey;
+                S.wd.nsQ = p.name;
+                S.wd.nsLimit = NS_PAGE;
+                nsOpen(whoKey);
+                setTimeout(() => {
+                  const pickEl = $('#ns-pick-h') || $('[data-ns-q]');
+                  pickEl?.scrollIntoView?.({behavior: 'smooth', block: 'start'});
+                }, 90);
+              },
+            });
+          }
+        }
       }
       for (const m of window.SGQuickTools?.WORLD_MOODS || []) {
         cmds.push({
