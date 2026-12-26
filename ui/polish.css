@@ -1143,6 +1143,45 @@ select:focus-visible {
   gap: 0.45rem;
 }
 
+/* ================================================================ Pinned Favorite Faces */
+.ns-fav-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.15rem;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  background: rgb(255 255 255 / 0.06);
+}
+
+.ns-fav-chip.is-picked {
+  border-color: rgb(10 132 255 / 0.55);
+  background: rgb(10 132 255 / 0.16);
+}
+
+.ns-fav-x {
+  min-inline-size: 1.7rem;
+  padding-inline: 0.4rem !important;
+  opacity: 0.72;
+}
+
+.ns-fav-x:hover {
+  opacity: 1;
+}
+
+.ns-pin-btn {
+  min-inline-size: 2rem;
+  padding-inline: 0.45rem !important;
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+.ns-pin-btn.is-pinned {
+  color: #ffd60a;
+  border-color: rgb(255 214 10 / 0.42);
+  background: rgb(255 214 10 / 0.14);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ov-tile {
     transition: none;

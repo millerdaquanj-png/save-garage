@@ -28,6 +28,7 @@ node --check ui/garagepresets.js
 node --check ui/snapshots.js
 node --check ui/playstyles.js
 node --check ui/teleportfavs.js
+node --check ui/npcfavs.js
 node --check ui/databundle.js
 node --check ui/quicktools.js
 node --check ui/cmdpalette.js

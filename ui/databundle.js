@@ -9,6 +9,7 @@
     {key: 'sg-body-presets-v1', label: 'Body Presets', kind: 'array', idField: 'id'},
     {key: 'sg-garage-presets-v1', label: 'Garage Vehicle Packs', kind: 'array', idField: 'id'},
     {key: 'sg-teleport-favs-v1', label: 'Favorite Teleport Spots', kind: 'array', idField: 'id'},
+    {key: 'sg-npc-favs-v1', label: 'Pinned Favorite Faces', kind: 'object', idField: null},
     {key: 'sg-wdx-looks', label: 'Wardrobe Saved Looks', kind: 'array', idField: 'id'},
     {key: 'sg-wdx-favs', label: 'Wardrobe Favorite Pieces', kind: 'object', idField: null},
   ]);

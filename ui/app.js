@@ -12793,10 +12793,12 @@
       ? `<span class="pa-tile-s">${ic('check')}<span>${esc('Picked')}</span></span><button type="button" class="btn small quiet" data-act="ns-unpick" data-who="${who}" data-id="${esc(p.id)}">${esc('Remove pick')}</button>`
       : gives.length ? gives.map(g => `<span class="pa-tile-s">${ic('check')}<span>${esc(g === 'face' ? 'Face picked' : 'Hair picked')}</span></span><button type="button" class="btn small quiet" data-act="ns-from-x" data-one="${g}" data-who="${who}" data-id="${esc(p.id)}">${esc('Remove')}</button>`).join('') + ones
       : `<button type="button" class="btn small${st === 'untested' ? '' : ' primary'}" data-act="ns-use" data-who="${who}" data-id="${esc(p.id)}" aria-label="${esc(T('Select'))}: ${esc(p.name)}" ${on ? '' : 'disabled'}>${esc('Select')}</button>${ones}`;
+    const pinned = typeof window !== 'undefined' && window.SGNpcFavs && typeof localStorage !== 'undefined' && window.SGNpcFavs.isPinned(localStorage, who, p.id);
+    const pinBtn = `<button type="button" class="btn small quiet ns-pin-btn${pinned ? ' is-pinned' : ''}" data-act="ns-pin" data-who="${who}" data-id="${esc(p.id)}" data-name="${esc(p.name)}" aria-pressed="${pinned ? 'true' : 'false'}" aria-label="${esc((pinned ? 'Unpin ' : 'Pin ') + p.name)}" title="${esc(pinned ? 'Unpin favorite face' : 'Pin to favorite faces')}">${pinned ? '★' : '☆'}</button>`;
     return `<li class="ns-card is-${st}${picked || gives.length ? ' is-picked' : ''}" data-nsid="${esc(p.id)}">${npcfFace(p, paAv(p.id, p.name))}
         <span class="ns-card-txt"><b class="ns-card-n" data-no-i18n>${esc(p.name)}</b>${nowId === p.id ? ` <span class="ns-card-now">${esc('Look now')}</span>` : ''}
           <span class="ns-card-from">${nsFrom(p, who)}</span><span class="ns-card-tag">${CL_TAG[st](p)}</span>${pc}${clSkinU(p) ? `<span class="ns-card-skin">${esc(CL_SKIN)}</span>` : ''}${clNote(p) ? `<span class="ns-card-note">${esc(clNote(p))}</span>` : ''}${nsCov(p)}</span>
-        <span class="ns-card-act">${act}</span></li>`;
+        <span class="ns-card-act">${act}${pinBtn}</span></li>`;
   }
   // the search, the filters (with their counts) and the cards, a page at a time; a picked look always shows, at the top
   function nsList(s, who, list, pick, nowId, on) {
@@ -12957,18 +12959,27 @@
     const on = wdExp(), c = R?.characters?.[who];
     const head = `<div class="section-head ns-head"><h2>NPC swap</h2>${riskTag('experimental')}
         <p class="wd3-lead">${esc('Play as another character: give Lucia or Jason the face, hair and body of Mandy, Vicki or one of the game’s other people. Nothing changes in your save until you save your edits.')}</p></div>`;
+    const curPick = R?.characters ? clEdit(draftOf(s.file).charLooks)[who] : null;
+    const curParts = S.wd.clParts?.[who] || curPick?.parts || CL_PARTS;
+    const isFaceOnly = curParts.length === 1 && curParts[0] === 'face';
+    const availList = (R?.presets?.[who] || []).filter(p => p.id !== 'own');
+    const favShelf = typeof window !== 'undefined' && window.SGNpcFavs
+      ? window.SGNpcFavs.renderShelfHtml(typeof localStorage !== 'undefined' ? localStorage : null, who, availList, curPick, on, ic)
+      : '';
     const quickBar = `<section class="qt-bar ns-quickbar" aria-label="Quick Face Swap Navigation">
       <div class="qt-bar-head">
         <span class="qt-bar-lbl">${ic('user')}<strong>Quick Face Swap</strong></span>
-        <span class="qt-bar-note">Switch character or jump straight to the face list.</span>
+        <span class="qt-bar-note">Switch character, choose Face Only vs Full Look, or jump straight to the picker.</span>
       </div>
       <div class="qt-pills">
         <button type="button" class="btn small qt-pill${who === 'lucia' ? ' primary' : ''}" data-act="ns-quick-who" data-who="lucia">Lucia Faces</button>
         <button type="button" class="btn small qt-pill${who === 'jason' ? ' primary' : ''}" data-act="ns-quick-who" data-who="jason">Jason Faces</button>
+        <button type="button" class="btn small qt-pill${isFaceOnly ? ' primary' : ''}" data-act="ns-mode" data-who="${who}" data-mode="face" aria-pressed="${isFaceOnly ? 'true' : 'false'}">Face Only</button>
+        <button type="button" class="btn small qt-pill${!isFaceOnly ? ' primary' : ''}" data-act="ns-mode" data-who="${who}" data-mode="full" aria-pressed="${!isFaceOnly ? 'true' : 'false'}">Full Look</button>
         <button type="button" class="btn small qt-pill" data-act="ns-jump-picker">Jump to Face Picker ↓</button>
         <button type="button" class="btn small quiet qt-pill" data-act="open-cmd" data-no-i18n>Search Any Face (⌘K)</button>
       </div>
-    </section>`;
+    </section>${favShelf}`;
     // the Experimental options switch (the Wardrobe's own, kept in this browser), and the warning Character looks gives
     const gate = `<div class="ga-exp-top wd-exp-top ns-exp${on ? ' is-on' : ''}"><label class="toggle exp-switch"><input type="checkbox" role="switch" data-wd-exp aria-describedby="ns-exp-help" ${on ? 'checked' : ''}><span class="track" aria-hidden="true"></span> ${sign('caution')}<strong>Experimental options</strong></label>
         <p class="note${on ? ' warn' : ''}" id="ns-exp-help">${esc(on ? 'Experimental options are on: you can select a character.' : 'Turn on Experimental options to pick a character. The same switch is at the top of Wardrobe and gear.')}</p></div>`;
@@ -34171,6 +34182,34 @@
       if (qEl) setTimeout(() => qEl.focus({preventScroll: true}), 220);
       return;
     }
+    if (a === 'ns-mode') {
+      const targetWho = b.dataset?.who === 'jason' ? 'jason' : 'lucia';
+      const faceOnly = b.dataset?.mode === 'face';
+      const parts = faceOnly ? ['face'] : [...CL_PARTS];
+      (S.wd.clParts ||= {})[targetWho] = parts;
+      const s = slotOf(S.slot), R = s && S.items[s.file]?.charLooks;
+      const d = s && draftOf(s.file);
+      const pick = d && clEdit(d.charLooks)[targetWho];
+      if (pick?.preset && R) {
+        const preset = (R.presets?.[targetWho] || []).find(p => p.id === pick.preset);
+        const send = preset ? clPartsFor(preset, parts) : parts;
+        if (send && send.length) pick.parts = send;
+      }
+      wdRender(true);
+      toast(faceOnly ? `Face Only mode active for ${whoName(targetWho)}.` : `Full Look mode active for ${whoName(targetWho)}.`, 'ok');
+      return;
+    }
+    if (a === 'ns-pin') {
+      const NF = typeof window !== 'undefined' ? window.SGNpcFavs : null;
+      if (!NF || typeof localStorage === 'undefined') return;
+      const targetWho = b.dataset?.who === 'jason' ? 'jason' : 'lucia';
+      const id = b.dataset?.id || '';
+      const name = b.dataset?.name || id;
+      const res = NF.toggle(localStorage, targetWho, id, name);
+      wdRender(true);
+      toast(res.pinned ? `Pinned ${name} to Favorite Faces.` : `Unpinned ${name}.`, 'ok');
+      return;
+    }
     if (a === 'ov-send') { S.manualView = 'send'; S.mainKey = ''; renderMain(); return; }
     if (a === 'qt-money' || a === 'qt-world') { onQuickTools(a, b); return; }
     if (a === 'open-cmd') { window.SGCommandPalette?.open(); return; }
@@ -35685,6 +35724,27 @@
             setTimeout(() => onBodyPresets('bp-apply', {dataset: {who: bp.who, bpId: bp.id}}), 50);
           },
         });
+      }
+      for (const whoKey of ['lucia', 'jason']) {
+        const whoLabel = whoKey === 'jason' ? 'Jason' : 'Lucia';
+        for (const fav of window.SGNpcFavs?.list(localStorage, whoKey) || []) {
+          cmds.push({
+            title: `★ Pinned Face (${whoLabel}): ${fav.name}`,
+            subtitle: 'Jump to pinned favorite face swap',
+            group: 'Pinned Face',
+            keywords: `pinned favorite face swap npc ${whoKey} ${fav.name}`,
+            run: () => {
+              S.wd.who = whoKey;
+              S.wd.nsQ = fav.name;
+              S.wd.nsLimit = NS_PAGE;
+              nsOpen(whoKey);
+              setTimeout(() => {
+                const pickEl = $('#ns-pick-h') || $('[data-ns-q]');
+                pickEl?.scrollIntoView?.({behavior: 'smooth', block: 'start'});
+              }, 90);
+            },
+          });
+        }
       }
       const curSlot = slotOf(S.slot);
       const clPresets = curSlot && S.items[curSlot.file]?.charLooks?.presets;

@@ -162,14 +162,52 @@ class Wave3FeaturesTests(unittest.TestCase):
         self.assertEqual(out["moneyEdits"][0]["newValue"], 2000000)
         self.assertEqual(out["ammoEdits"], [{"inv": 0, "idx": 5, "newValue": 999}])
 
+    def test_npcfavs_pin_toggle_shelf_and_bundle_integration(self) -> None:
+        out = _run_node(
+            """
+            const NF = require('./ui/npcfavs.js');
+            const DB = require('./ui/databundle.js');
+            function memStore() {
+              const map = new Map();
+              return {
+                getItem: k => map.has(k) ? map.get(k) : null,
+                setItem: (k, v) => map.set(k, String(v)),
+              };
+            }
+            const s1 = memStore();
+            const r1 = NF.toggle(s1, 'lucia', 'mandy', 'Mandy');
+            const r2 = NF.toggle(s1, 'jason', 'cal', 'Cal');
+            const pinnedMandy = NF.isPinned(s1, 'lucia', 'mandy');
+            const shelf = NF.renderShelfHtml(s1, 'lucia', [{id: 'mandy', name: 'Mandy'}], {preset: 'mandy'}, true, n => `<i>${n}</i>`);
+            const bundle = DB.buildBundle(s1);
+            const s2 = memStore();
+            const imp = DB.importBundle(s2, JSON.stringify(bundle));
+            const restored = NF.list(s2, 'lucia');
+            const r3 = NF.toggle(s1, 'lucia', 'mandy', 'Mandy');
+            console.log(JSON.stringify({r1, r2, r3, pinnedMandy, shelf, imp, restored, bundleTotal: bundle.totalItems}));
+            """
+        )
+        self.assertTrue(out["r1"]["pinned"])
+        self.assertTrue(out["r2"]["pinned"])
+        self.assertFalse(out["r3"]["pinned"])
+        self.assertTrue(out["pinnedMandy"])
+        self.assertIn("Mandy", out["shelf"])
+        self.assertIn('data-act="ns-use"', out["shelf"])
+        self.assertEqual(out["bundleTotal"], 2)
+        self.assertTrue(out["imp"]["ok"])
+        self.assertEqual(out["restored"], [{"id": "mandy", "name": "Mandy"}])
+
     def test_index_and_app_wiring(self) -> None:
         html = (ROOT / "ui" / "index.html").read_text(encoding="utf-8")
         app = (ROOT / "ui" / "app.js").read_text(encoding="utf-8")
+        self.assertIn('<script defer src="npcfavs.js"></script>', html)
         self.assertIn('<script defer src="databundle.js"></script>', html)
         self.assertIn('<script defer src="quicktools.js"></script>', html)
         self.assertIn("SGDataBundle.renderOverviewDockHtml", app)
         self.assertIn("SGQuickTools.renderMoneyBarHtml", app)
         self.assertIn("SGQuickTools.renderWorldMoodsHtml", app)
+        self.assertIn("SGNpcFavs.renderShelfHtml", app)
+        self.assertIn("ns-mode", app)
         self.assertIn("onQuickTools", app)
 
 
