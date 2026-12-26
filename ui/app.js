@@ -5239,7 +5239,10 @@
         <footer class="bank-foot"><span class="was">${changed ? `was $${nf.format(bank.value)}` : ''}</span>
           <button class="btn small quiet go" id="ov-bank-go" aria-labelledby="ov-bank-go ov-bank" data-act="tab" data-tab="money">Edit${ic('chevron-right', 1)}</button></footer>
       </article>`;
-    return `<div class="overview">${card('lucia', 0, 'Lucia')}${card('jason', 1, 'Jason')}${bankCard}</div>
+    const dock = typeof window !== 'undefined' && window.SGDataBundle
+      ? window.SGDataBundle.renderOverviewDockHtml(typeof localStorage !== 'undefined' ? localStorage : null, ic)
+      : '';
+    return `${dock}<div class="overview">${card('lucia', 0, 'Lucia')}${card('jason', 1, 'Jason')}${bankCard}</div>
       ${!W ? '<p class="vh" role="status">Reading this save…</p>' : ''}`;
   }
 
@@ -5779,9 +5782,13 @@
         ${pend ? `<li>${ic('time')}<span>BuckMe pending is money on its way. BuckMe shows it as pending, and the game pays it into the bank bit by bit, when there is room under the limit.</span></li>` : ''}
         <li>${ic('info')}<span>Cash or Family Savings of $0 isn’t stored in the save, so it isn’t listed here. Get a little in the game, save, and download again to edit it.</span></li></ul></section>`;
     const restCount = rest.length + missingCash.length;
+    const qtMoney = items.length && typeof window !== 'undefined' && window.SGQuickTools
+      ? window.SGQuickTools.renderMoneyBarHtml(ic)
+      : '';
     return `
       <div class="group mg3 mg3-money mx-page"><header class="mx-head"><p class="mx-eyebrow">Edit${testedBadge('money')}</p><h2 class="mx-title">Money</h2>
         <p class="mx-lead">Change how much money is in your bank and the other places money is kept.</p></header>
+      ${qtMoney}
       ${!items.length ? empty('This save has no money balances to edit.', 'cash') + `<details class="mx-fold mx-learn"><summary>${ic('chevron-down')}<span>Why money might not show in the game</span></summary>${limits}</details>`
         : `<section class="mx-primary">${bank ? card(bank) : ''}</section>
           ${restCount ? `<details class="mx-fold mx-more" data-keep="mgMoreMoney" ${S.keep['mgMoreMoney'] ? 'open' : ''}><summary>${ic('chevron-down')}<span>More places money is kept</span><em class="mx-count">${restCount}</em></summary>
@@ -13188,9 +13195,15 @@
       toast('Saved vehicle presets JSON to downloads.', 'ok');
     }
   }
+  function playstyleSlot() {
+    const s = slotOf(S.slot);
+    if (!s) return null;
+    const det = S.detail[s.file];
+    return det ? {...s, ammo: det.ammo || s.ammo, stats: det.stats || s.stats} : s;
+  }
   async function applyPlaystyleById(profileId) {
     const PS = typeof window !== 'undefined' ? window.SGPlaystyles : null;
-    const s = slotOf(S.slot);
+    const s = playstyleSlot();
     if (!PS || !s) { toast('Open a save first.'); return false; }
     const plan = PS.planProfile(profileId, s);
     if (!plan) return false;
@@ -13214,6 +13227,38 @@
     render();
     toast(`Staged "${plan.profile.name}" (${plan.totalChanges} edits). Click Save edits to apply.`, 'ok');
     return true;
+  }
+  function onQuickTools(a, b) {
+    const QT = typeof window !== 'undefined' ? window.SGQuickTools : null;
+    const s = slotOf(S.slot);
+    if (!QT || !s) { toast('Open a save first.'); return; }
+    const d = draftOf(s.file);
+    if (a === 'qt-money') {
+      const mode = b?.dataset?.qtMode;
+      const res = QT.planMoneyPreset(mode, s.items || [], d.money || {});
+      if (!res.ok) { toast(res.reason, 'error'); return; }
+      for (const e of res.edits) {
+        const key = `${e.inv}:${e.idx}`;
+        const orig = (s.items || []).find(x => x.inv === e.inv && x.idx === e.idx);
+        if (orig && orig.value === e.newValue) delete d.money[key];
+        else d.money[key] = e;
+      }
+      render();
+      toast(`Staged ${res.label} (${res.edits.length} balance${res.edits.length === 1 ? '' : 's'}). Click Save edits to apply.`, 'ok');
+      return;
+    }
+    if (a === 'qt-world') {
+      const moodId = b?.dataset?.qtMood;
+      const w = S.world[s.file];
+      const patch = QT.planWorldMood(moodId, w);
+      if (!patch) return;
+      d.world ??= {};
+      if (patch.time) d.world.time = patch.time;
+      if (patch.health != null) d.world.health = patch.health;
+      if (patch.armour) d.world.armour = patch.armour;
+      render();
+      toast(`Staged "${patch.label}". Click Save edits to apply.`, 'ok');
+    }
   }
   async function onTeleportFavs(a, b) {
     const TPF = typeof window !== 'undefined' ? window.SGTeleportFavs : null;
@@ -28927,8 +28972,12 @@
     const armour = worldField('Armour', 'tested', `Now ${nf2.format(w.armour)} of ${nf2.format(w.armourMax)}, for both characters’ armour together. The game shows a character’s armour only while that character wears the vest.`,
       d.armour === 'full' ? pp3Waiting('Will be filled.', `data-act="world-undo" data-what="armour"`)
         : `<button class="btn small" data-act="world-fill" data-what="armour" ${w.armour >= w.armourMax ? 'disabled' : ''}>${w.armour >= w.armourMax ? 'Already full' : 'Fill armour'}</button>`);
+    const qtWorld = typeof window !== 'undefined' && window.SGQuickTools
+      ? window.SGQuickTools.renderWorldMoodsHtml(ic)
+      : '';
     return `<div class="pp3 pp3-world mx-page"><header class="mx-head"><p class="mx-eyebrow">Edit${testedBadge('world')}</p><h2 class="mx-title">Lucia and Jason</h2>
         <p class="mx-lead">Their skills, body, armour and criminal profile, how close they are, and the world: the time of day and the map.</p></header>
+      ${qtWorld}
       ${characterGroups(s)}
       <section class="group pp3-group" aria-labelledby="pp3-hp-h"><div class="section-head"><h3 id="pp3-hp-h">Health and armour</h3></div><div class="pp3-cards">${health}${armour}</div></section>
       ${relationshipGroup(w.player, d)}
@@ -34335,7 +34384,12 @@
     if (a.startsWith('sg-guard-')) { onSendGuard(a, b); return; }
     if (a.startsWith('gp-')) { onGaragePresets(a, b); return; }
     if (a.startsWith('tpf-')) { onTeleportFavs(a, b); return; }
-    if (a === 'open-playstyles') { window.SGPlaystyles?.openModal({getSlot: () => slotOf(S.slot), apply: applyPlaystyleById}); return; }
+    if (a === 'open-playstyles') { window.SGPlaystyles?.openModal({getSlot: playstyleSlot, apply: applyPlaystyleById}); return; }
+    if (a === 'open-snapshots') { window.SGSnapshots?.openVault({api, toast, onRestore: () => poll()}); return; }
+    if (a === 'open-bundle') { window.SGDataBundle?.openBundleModal({local: typeof localStorage !== 'undefined' ? localStorage : null, toast, onImport: () => render()}); return; }
+    if (a === 'ov-body') { bsOpen(S.wd.who); return; }
+    if (a === 'ov-send') { S.manualView = 'send'; S.mainKey = ''; renderMain(); return; }
+    if (a === 'qt-money' || a === 'qt-world') { onQuickTools(a, b); return; }
     if (a === 'open-cmd') { window.SGCommandPalette?.open(); return; }
     if (a.startsWith('cl-')) { onCharLooks(a, b); return; }
     if (a.startsWith('nd-')) { onNpcDress(a, b); return; }   // 1.60.0 (npcdress): Wear it now over an NPC look   // Character looks (charlooks.py)
@@ -35559,7 +35613,10 @@
       const cmds = [
         {title: 'Open Snapshot Vault', subtitle: 'Browse, verify SHA-256, label and restore snapshots', group: 'Safety', keywords: 'backup vault rollback restore', run: () => window.SGSnapshots?.openVault({api, toast, onRestore: () => poll()})},
         {title: 'Archive SHA-256 Snapshot Now', subtitle: 'Create an immutable backup of your active session', group: 'Safety', keywords: 'backup snapshot save', run: () => onSendGuard('sg-guard-snapshot', {dataset: {}})},
-        {title: 'Open Playstyle Profiles', subtitle: '1-click multi-tab loadouts (Billionaire, Heist Ready, Challenge)', group: 'Profiles', keywords: 'macro loadout money stats ammo', run: () => window.SGPlaystyles?.openModal({getSlot: () => slotOf(S.slot), apply: applyPlaystyleById})},
+        {title: 'Backup / Restore All Presets (.sgbundle.json)', subtitle: 'Export or import all 5 custom libraries in one file', group: 'Safety', keywords: 'bundle export import backup presets json', run: () => window.SGDataBundle?.openBundleModal({local: localStorage, toast, onImport: () => render()})},
+        {title: 'Open Playstyle Profiles', subtitle: '1-click multi-tab loadouts (Billionaire, Heist Ready, Challenge)', group: 'Profiles', keywords: 'macro loadout money stats ammo', run: () => window.SGPlaystyles?.openModal({getSlot: playstyleSlot, apply: applyPlaystyleById})},
+        {title: 'Money: Max All Safe Balances', subtitle: 'Fill bank, cash, savings and stash to safe spendable caps', group: 'Money', keywords: 'cash bank max rich billionaire', run: () => { findGo({tab: 'money'}); setTimeout(() => onQuickTools('qt-money', {dataset: {qtMode: 'max-safe'}}), 40); }},
+        {title: 'Money: Split Lucia & Jason Cash 50/50', subtitle: 'Divide combined wallet cash evenly between both characters', group: 'Money', keywords: 'split cash lucia jason balance', run: () => { findGo({tab: 'money'}); setTimeout(() => onQuickTools('qt-money', {dataset: {qtMode: 'split-even'}}), 40); }},
         {title: 'Go to Body Sliders', subtitle: 'Body Preset Shelf & SGBODY1- codes for Jason and Lucia', group: 'Navigate', keywords: 'body physique muscle weight', run: () => bsOpen(S.wd.who)},
         {title: 'Go to Wardrobe & Gear', subtitle: 'Outfits, SG2- codes, and Wardrobe Power-Tools', group: 'Navigate', keywords: 'clothes outfit lucia jason', run: () => findGo({tab: 'wardrobe', wd: 'editor'})},
         {title: 'Go to Garage & Share', subtitle: 'Vehicle editor & Garage Power-Tools pack manager', group: 'Navigate', keywords: 'cars vehicles sgv2 sgp3', run: () => findGo({tab: 'garage', ga: 'share'})},
@@ -35586,6 +35643,18 @@
           run: async () => {
             bsOpen(bp.who);
             setTimeout(() => onBodyPresets('bp-apply', {dataset: {who: bp.who, bpId: bp.id}}), 50);
+          },
+        });
+      }
+      for (const m of window.SGQuickTools?.WORLD_MOODS || []) {
+        cmds.push({
+          title: `World Mood: ${m.label} (${m.detail})`,
+          subtitle: m.vitals ? 'Stage full health and body armour' : `Set in-game clock to ${m.detail}`,
+          group: 'World',
+          keywords: `time weather lighting clock health armour ${m.id}`,
+          run: () => {
+            findGo({tab: 'world'});
+            setTimeout(() => onQuickTools('qt-world', {dataset: {qtMood: m.id}}), 40);
           },
         });
       }

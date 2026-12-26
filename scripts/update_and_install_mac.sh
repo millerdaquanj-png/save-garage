@@ -28,6 +28,8 @@ node --check ui/garagepresets.js
 node --check ui/snapshots.js
 node --check ui/playstyles.js
 node --check ui/teleportfavs.js
+node --check ui/databundle.js
+node --check ui/quicktools.js
 node --check ui/cmdpalette.js
 node --check ui/wardrobe/powertools.js
 node --check ui/wardrobe/index.js
@@ -37,6 +39,7 @@ python3 -m py_compile engine/app.py
   test_body_presets \
   test_sendguard_and_garagepresets \
   test_new_power_features \
+  test_wave3_features \
   test_wardrobe3d_contract \
   test_themes)
 

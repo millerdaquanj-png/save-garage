@@ -908,5 +908,251 @@ select:focus-visible {
   border-top: 1px solid rgb(255 255 255 / 0.08);
 }
 
+/* ================================================================ Apple Control Center Quick-Action Dock */
+.ov-dock {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  margin-bottom: 1.25rem;
+  padding: 1.05rem 1.15rem;
+  border-radius: 22px;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  background: rgb(22 22 28 / 0.78);
+  -webkit-backdrop-filter: blur(26px) saturate(175%);
+  backdrop-filter: blur(26px) saturate(175%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.1),
+    0 22px 46px -24px rgb(0 0 0 / 0.9);
+}
+
+.ov-dock-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.ov-dock-eyebrow {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 650;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--sg-text-3, #8e8e93);
+}
+
+.ov-dock-title {
+  margin: 0.1rem 0 0;
+  font-size: 1.08rem;
+  font-weight: 680;
+  letter-spacing: -0.02em;
+}
+
+.ov-cmd-pill kbd {
+  margin-left: 0.35rem;
+  padding: 0.08rem 0.38rem;
+  border-radius: 6px;
+  font-size: 0.72rem;
+  background: rgb(255 255 255 / 0.11);
+  border: 1px solid rgb(255 255 255 / 0.16);
+}
+
+.ov-dock-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr));
+  gap: 0.6rem;
+}
+
+.ov-tile {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.75rem 0.85rem;
+  border-radius: 16px;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  background: rgb(36 36 44 / 0.72);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07);
+  transition:
+    transform 170ms var(--sg-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    background-color 150ms ease,
+    border-color 150ms ease,
+    box-shadow 170ms var(--sg-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.ov-tile.is-accent {
+  border-color: rgb(10 132 255 / 0.38);
+  background: linear-gradient(155deg, rgb(10 132 255 / 0.22), rgb(36 36 46 / 0.78));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ov-tile:hover {
+    transform: translateY(-2px) scale(1.012);
+    border-color: rgb(255 255 255 / 0.28);
+    background: rgb(46 46 56 / 0.85);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.15),
+      0 16px 32px -18px rgb(0 0 0 / 0.9);
+  }
+  .ov-tile.is-accent:hover {
+    border-color: rgb(10 132 255 / 0.65);
+    background: linear-gradient(155deg, rgb(10 132 255 / 0.34), rgb(44 44 56 / 0.88));
+  }
+}
+
+.ov-tile:active {
+  transform: scale(0.985);
+}
+
+.ov-tile-ic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2.15rem;
+  block-size: 2.15rem;
+  flex-shrink: 0;
+  border-radius: 11px;
+  background: rgb(255 255 255 / 0.09);
+  border: 1px solid rgb(255 255 255 / 0.12);
+}
+
+.ov-tile-ic svg {
+  inline-size: 1.05rem;
+  block-size: 1.05rem;
+}
+
+.ov-tile-txt {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  min-width: 0;
+}
+
+.ov-tile-txt strong {
+  font-size: 0.88rem;
+  font-weight: 640;
+  line-height: 1.2;
+}
+
+.ov-tile-txt small {
+  font-size: 0.73rem;
+  line-height: 1.25;
+  color: var(--sg-text-2, #a1a1aa);
+}
+
+/* ================================================================ Quick Tools Bar (Money + World Moods) */
+.qt-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  margin-bottom: 1rem;
+  padding: 0.9rem 1.05rem;
+  border-radius: 18px;
+  border: 1px solid rgb(255 255 255 / 0.11);
+  background: rgb(26 26 34 / 0.72);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
+}
+
+.qt-bar-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 0.75rem;
+}
+
+.qt-bar-lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.9rem;
+}
+
+.qt-bar-lbl svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+
+.qt-bar-note {
+  font-size: 0.78rem;
+  color: var(--sg-text-2, #a1a1aa);
+}
+
+.qt-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.qt-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.qt-pill-sub {
+  font-size: 0.72rem;
+  opacity: 0.72;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ================================================================ Master Backup & Restore Modal */
+.db-list {
+  list-style: none;
+  margin: 0;
+  padding: 0.35rem 0.65rem;
+  border-radius: 14px;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  background: rgb(18 18 24 / 0.6);
+  display: flex;
+  flex-direction: column;
+}
+
+.db-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.55rem 0.25rem;
+  font-size: 0.88rem;
+  border-bottom: 1px solid rgb(255 255 255 / 0.07);
+}
+
+.db-row:last-child {
+  border-bottom: 0;
+}
+
+.db-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.db-file-lbl {
+  position: relative;
+  cursor: pointer;
+}
+
+.db-paste {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ov-tile {
+    transition: none;
+  }
+  .ov-tile:hover,
+  .ov-tile:active {
+    transform: none;
+  }
+}
+
+
 
 

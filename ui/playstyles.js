@@ -56,7 +56,11 @@
     if (!profile || !slot) return null;
 
     const moneyEdits = [];
-    for (const m of Array.isArray(slot.money) ? slot.money : []) {
+    const editableKinds = new Set(['bank', 'cash', 'savings', 'stash']);
+    const rawMoney = Array.isArray(slot.money) && slot.money.length
+      ? slot.money
+      : (Array.isArray(slot.items) ? slot.items.filter(x => x && editableKinds.has(x.kind)) : []);
+    for (const m of rawMoney) {
       if (m == null || m.inv == null || m.idx == null) continue;
       const hi = Number.isFinite(m.max) ? m.max : 999999999;
       const lo = Number.isFinite(m.min) ? m.min : 0;
@@ -69,8 +73,10 @@
     const ammoEdits = [];
     if (typeof profile.ammoRatio === 'number') {
       for (const a of Array.isArray(slot.ammo) ? slot.ammo : []) {
-        if (a == null || a.inv == null || a.idx == null || !Number.isFinite(a.max)) continue;
-        const nextVal = clampInt(a.max * profile.ammoRatio, 0, a.max);
+        if (a == null || a.inv == null || a.idx == null) continue;
+        const cap = Number.isFinite(a.full) ? a.full : a.max;
+        if (!Number.isFinite(cap)) continue;
+        const nextVal = clampInt(cap * profile.ammoRatio, 0, cap);
         if (nextVal !== a.value) {
           ammoEdits.push({inv: a.inv, idx: a.idx, newValue: nextVal});
         }
