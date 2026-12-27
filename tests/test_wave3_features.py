@@ -197,10 +197,44 @@ class Wave3FeaturesTests(unittest.TestCase):
         self.assertTrue(out["imp"]["ok"])
         self.assertEqual(out["restored"], [{"id": "mandy", "name": "Mandy"}])
 
+    def test_charstudio_skin_tones_and_streetwear_pack(self) -> None:
+        out = _run_node(
+            """
+            const CS = require('./ui/charstudio.js');
+            const SC = require('./ui/sharecode2.js');
+            const decoded = CS.STREETWEAR_PACK.map(o => {
+              const letter = o.who === 'jason' ? 'J' : 'L';
+              const d = SC.outfitDecode(letter, o.code.slice(6));
+              return {id: o.id, who: o.who, kits: d.kits.length};
+            });
+            const htmlJ = CS.renderStudioHtml({who: 'jason', availableList: [{id: 'drequan'}], pick: {custom: [{part: 'skin', hash: '83c31c3e'}]}, on: true, bodyPresets: [{id: 'builtin:jason-custom-photo', name: 'Jason Shredded V-Taper'}], ic: n => `<i>${n}</i>`});
+            const htmlL = CS.renderStudioHtml({who: 'lucia', availableList: [{id: 'tal_sr'}], pick: {}, on: true, bodyPresets: [], ic: n => `<i>${n}</i>`});
+            console.log(JSON.stringify({
+              jasonSkins: CS.SKIN_TONES.jason.length,
+              luciaSkins: CS.SKIN_TONES.lucia.length,
+              decoded,
+              htmlJ,
+              htmlL,
+            }));
+            """
+        )
+        self.assertGreaterEqual(out["jasonSkins"], 10)
+        self.assertGreaterEqual(out["luciaSkins"], 10)
+        self.assertEqual(len(out["decoded"]), 6)
+        for d in out["decoded"]:
+            self.assertGreaterEqual(d["kits"], 4)
+        self.assertIn('data-act="cs-skin"', out["htmlJ"])
+        self.assertIn('data-act="cs-starter"', out["htmlJ"])
+        self.assertIn('data-act="cs-body"', out["htmlJ"])
+        self.assertIn('data-act="cs-streetwear"', out["htmlJ"])
+        self.assertIn("is-active", out["htmlJ"])
+        self.assertIn("Zaria Luckett", out["htmlL"])
+
     def test_index_and_app_wiring(self) -> None:
         html = (ROOT / "ui" / "index.html").read_text(encoding="utf-8")
         app = (ROOT / "ui" / "app.js").read_text(encoding="utf-8")
         self.assertIn('<script defer src="npcfavs.js"></script>', html)
+        self.assertIn('<script defer src="charstudio.js"></script>', html)
         self.assertIn('<script defer src="databundle.js"></script>', html)
         self.assertIn('<script defer src="quicktools.js"></script>', html)
         self.assertIn("SGDataBundle.renderOverviewDockHtml", app)

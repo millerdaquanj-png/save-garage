@@ -14,6 +14,14 @@
 
   const BUILTINS = Object.freeze([
     {
+      id: 'builtin:jason-custom-photo',
+      who: 'jason',
+      name: 'Jason Shredded V-Taper',
+      note: 'Heavy chest/arms/shoulders with tight shredded waist (custom photo build)',
+      builtin: true,
+      code: 'SGBODY1-d495c9cc.8418f394.bb53d042.07168619.0f29664d.e48058f0.2b7db278.ae407e41.0c24c77c.c9d80c77.3b5365db.41255628.bec15f6b.4db43c13.a74ebb70.128a6180.10ab62cb.72566ea5.4a2ef8e4.ad2717eb.d101d677.e056587c.a2632eda.4b5e0aa5.0a287f71.cb306246.534a1046.43bf74aa',
+    },
+    {
       id: 'builtin:jason-shredded',
       who: 'jason',
       name: 'Shredded Heavy Bulk',

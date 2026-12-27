@@ -390,6 +390,7 @@ export function create(ctx = {}) {
         <label class="wdx-pt-field"><span class="vh">Paste SG2 codes or outfit file JSON</span><textarea rows="5" spellcheck="false" placeholder="Beach Outfit: SG2-L-...&#10;Night Look: SG2-J-..." data-wdx-pt-input data-no-i18n>${esc(batchText)}</textarea></label>
         <div class="wdx-pt-acts">
           <button type="button" class="btn small primary" data-wdx-pt="parse-batch">${icon('search')}<span>Decode codes</span></button>
+          <button type="button" class="btn small" data-wdx-pt="load-streetwear">${icon('shirt')}<span>Load Streetwear Pack</span></button>
           <label class="btn small quiet">${icon('upload')}<span>Open .sgoutfit.json</span><input type="file" accept=".json,.sgoutfit.json,application/json" class="vh" data-wdx-pt-file></label>
           ${res?.outfits?.length ? `<button type="button" class="btn small primary" data-wdx-pt="save-all">${icon('plus')}<span>Save all (${res.outfits.length}) to My looks</span></button>` : ''}
         </div>
@@ -474,6 +475,15 @@ export function create(ctx = {}) {
     if (act === 'pin-all') { applyPinAll(true); return; }
     if (act === 'unpin-all') { applyPinAll(false); return; }
     if (act === 'copy-sg2') { await copyText(currentCode(), 'SG2 outfit code copied.'); return; }
+    if (act === 'load-streetwear') {
+      const pack = (typeof window !== 'undefined' && window.SGCharStudio?.STREETWEAR_PACK) || [];
+      if (!pack.length) { toast('Streetwear pack unavailable.', 'error'); return; }
+      batchText = pack.map(x => `${x.name}: ${x.code}`).join('\n');
+      batchResult = parseBatchCodes(batchText, SH());
+      drawDialog();
+      toast(`Loaded ${batchResult.outfits.length} Streetwear outfits. Click Wear or Save all.`, 'ok');
+      return;
+    }
     if (act === 'parse-batch') { batchResult = parseBatchCodes(batchText, SH()); drawDialog(); return; }
     if (act === 'save-all') {
       if (batchResult?.outfits?.length) {

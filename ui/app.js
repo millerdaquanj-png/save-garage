@@ -12966,6 +12966,16 @@
     const favShelf = typeof window !== 'undefined' && window.SGNpcFavs
       ? window.SGNpcFavs.renderShelfHtml(typeof localStorage !== 'undefined' ? localStorage : null, who, availList, curPick, on, ic)
       : '';
+    const studioHtml = typeof window !== 'undefined' && window.SGCharStudio
+      ? window.SGCharStudio.renderStudioHtml({
+          who,
+          availableList: availList,
+          pick: curPick,
+          on,
+          bodyPresets: window.SGBodyPresets ? window.SGBodyPresets.list(typeof localStorage !== 'undefined' ? localStorage : null, who) : [],
+          ic,
+        })
+      : '';
     const quickBar = `<section class="qt-bar ns-quickbar" aria-label="Quick Face Swap Navigation">
       <div class="qt-bar-head">
         <span class="qt-bar-lbl">${ic('user')}<strong>Quick Face Swap</strong></span>
@@ -12980,7 +12990,7 @@
         <button type="button" class="btn small qt-pill" data-act="ns-jump-picker">Jump to Face Picker ↓</button>
         <button type="button" class="btn small quiet qt-pill" data-act="open-cmd" data-no-i18n>Search Any Face (⌘K)</button>
       </div>
-    </section>${favShelf}`;
+    </section>${studioHtml}${favShelf}`;
     // the Experimental options switch (the Wardrobe's own, kept in this browser), and the warning Character looks gives
     const gate = `<div class="ga-exp-top wd-exp-top ns-exp${on ? ' is-on' : ''}"><label class="toggle exp-switch"><input type="checkbox" role="switch" data-wd-exp aria-describedby="ns-exp-help" ${on ? 'checked' : ''}><span class="track" aria-hidden="true"></span> ${sign('caution')}<strong>Experimental options</strong></label>
         <p class="note${on ? ' warn' : ''}" id="ns-exp-help">${esc(on ? 'Experimental options are on: you can select a character.' : 'Turn on Experimental options to pick a character. The same switch is at the top of Wardrobe and gear.')}</p></div>`;
@@ -34207,6 +34217,7 @@
       toast(res.pinned ? `Pinned ${name} to Favorite Faces.` : `Unpinned ${name}.`, 'ok');
       return;
     }
+    if (a.startsWith('cs-')) { onCharStudio(a, b); return; }
     if (a.startsWith('ns-')) { onNpcSwap(a, b); return; }   // NPC swap (1.59.0): Character looks' handler and the model swap's, in one section   // Play as another character, the sheet from the Edit step's main view (playas)
     if (a.startsWith('bs-')) { onBody3d(a, b); return; }    // Body sliders' approximate 3D preview (GitHub #465)
     if (a.startsWith('bp-')) { onBodyPresets(a, b); return; }
@@ -35701,6 +35712,77 @@
   // NPC swap's buttons: who, the filters, the next page, and Character looks' own actions (onCharLooks), the keyboard
   // kept on the card or the button pressed
 
+  async function onCharStudio(a, b) {
+    const s = slotOf(S.slot);
+    const who = b?.dataset?.who === 'jason' ? 'jason' : 'lucia';
+    if (!s) { toast('Open a save first.'); return; }
+    if (a === 'cs-starter') {
+      if (!wdExp()) { toast('Turn on Experimental options first.'); return; }
+      const id = b?.dataset?.id || '';
+      if (!id) return;
+      (S.wd.clParts ||= {})[who] = [...CL_PARTS];
+      (S.wd.clOwnSkin ||= {})[who] = false;
+      await onCharLooks('cl-use', {dataset: {who, id}});
+      toast(`Applied full-body skin starter. Switch filter to "All" below to mix another face or hair.`, 'ok');
+      return;
+    }
+    if (a === 'cs-skin') {
+      if (!wdExp()) { toast('Turn on Experimental options first.'); return; }
+      const hash = String(b?.dataset?.hash || '').toLowerCase();
+      const name = b?.dataset?.name || hash;
+      if (!/^[0-9a-f]{8}$/.test(hash)) return;
+      const d = draftOf(s.file);
+      const cur = clEdit(d.charLooks)[who];
+      if (cur && Array.isArray(cur.custom) && cur.custom.some(e => e.part === 'skin')) {
+        d.charLooks = clEdit(d.charLooks);
+        d.charLooks[who] = {...cur, custom: cur.custom.filter(e => e.part !== 'skin')};
+      }
+      await onCharLooks('cl-ah-add', {dataset: {who}, ahEntry: {part: 'skin', hash}});
+      toast(`Applied ${name} skin tone (0x${hash.toUpperCase()}) to ${whoName(who)}.`, 'ok');
+      return;
+    }
+    if (a === 'cs-skin-clear') {
+      const d = draftOf(s.file);
+      const cur = clEdit(d.charLooks)[who];
+      if (cur && Array.isArray(cur.custom)) {
+        d.charLooks = clEdit(d.charLooks);
+        const kept = cur.custom.filter(e => e.part !== 'skin');
+        if (kept.length) d.charLooks[who] = {...cur, custom: kept};
+        else {
+          const {custom: _drop, ...rest} = cur;
+          if (Object.keys(rest).length) d.charLooks[who] = rest;
+          else delete d.charLooks[who];
+        }
+        wdRender(true);
+        toast(`Cleared skin tone hash for ${whoName(who)}.`, 'ok');
+      }
+      return;
+    }
+    if (a === 'cs-body') {
+      if (!wdExp()) { toast('Turn on Experimental options first.'); return; }
+      const bpId = b?.dataset?.bpId || '';
+      const bp = window.SGBodyPresets?.findById(localStorage, bpId);
+      const R = S.items[s.file]?.charLooks;
+      if (!bp || !R) { toast('Body data not loaded yet.'); return; }
+      const got = clShapeRead(R, bp.code);
+      if (!got) { toast('Could not decode body preset.'); return; }
+      const d = draftOf(s.file);
+      d.charLooks = clEdit(d.charLooks);
+      d.charLooks[who] = {...(d.charLooks[who] || {}), shape: got};
+      wdRender(true);
+      toast(`Stacked "${bp.name}" physique onto ${whoName(who)}. Click Save edits to apply.`, 'ok');
+      return;
+    }
+    if (a === 'cs-streetwear') {
+      const sw = (window.SGCharStudio?.STREETWEAR_PACK || []).find(x => x.id === b?.dataset?.swId);
+      if (!sw) return;
+      try { await navigator.clipboard?.writeText?.(sw.code); } catch {}
+      S.wd.who = sw.who;
+      S.wd.sub = 'editor';
+      findGo({tab: 'wardrobe', wd: 'editor'});
+      toast(`Copied "${sw.name}" (${sw.code}). Open SG2 Manager -> Load Streetwear Pack to wear in 1 click.`, 'ok');
+    }
+  }
   if (typeof window !== 'undefined' && window.SGCommandPalette) {
     window.SGCommandPalette.init(() => {
       const cmds = [
@@ -35787,6 +35869,16 @@
             });
           }
         }
+      }
+      for (const sw of window.SGCharStudio?.STREETWEAR_PACK || []) {
+        const whoLabel = sw.who === 'jason' ? 'Jason' : 'Lucia';
+        cmds.push({
+          title: `Streetwear Outfit (${whoLabel}): ${sw.name}`,
+          subtitle: sw.note,
+          group: 'Streetwear',
+          keywords: `streetwear outfit clothes sg2 ${sw.who} ${sw.name}`,
+          run: () => onCharStudio('cs-streetwear', {dataset: {who: sw.who, swId: sw.id}}),
+        });
       }
       for (const m of window.SGQuickTools?.WORLD_MOODS || []) {
         cmds.push({

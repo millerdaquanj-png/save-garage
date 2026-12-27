@@ -1182,6 +1182,84 @@ select:focus-visible {
   background: rgb(255 214 10 / 0.14);
 }
 
+/* ================================================================ Character Mod Studio (Skin Tone + Streetwear) */
+.cs-studio {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  margin-bottom: 1rem;
+  padding: 1.05rem 1.15rem;
+  border-radius: 22px;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  background: rgb(22 22 28 / 0.78);
+  -webkit-backdrop-filter: blur(26px) saturate(175%);
+  backdrop-filter: blur(26px) saturate(175%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.09),
+    0 20px 44px -24px rgb(0 0 0 / 0.9);
+}
+
+.cs-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.4rem 0.9rem;
+}
+
+.cs-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.cs-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.75rem 0.85rem;
+  border-radius: 15px;
+  border: 1px solid rgb(255 255 255 / 0.08);
+  background: rgb(32 32 40 / 0.56);
+}
+
+.cs-row-lbl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.86rem;
+}
+
+.cs-row-lbl svg {
+  inline-size: 0.95rem;
+  block-size: 0.95rem;
+}
+
+.cs-row-lbl small {
+  font-size: 0.76rem;
+  color: var(--sg-text-2, #a1a1aa);
+}
+
+.cs-swatch-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+}
+
+.cs-swatch-btn.is-active {
+  border-color: rgb(10 132 255 / 0.75) !important;
+  background: rgb(10 132 255 / 0.24) !important;
+}
+
+.cs-dot {
+  inline-size: 0.9rem;
+  block-size: 0.9rem;
+  border-radius: 999px;
+  border: 1.5px solid rgb(255 255 255 / 0.45);
+  flex-shrink: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ov-tile {
     transition: none;
